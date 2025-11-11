@@ -1,12 +1,11 @@
 import { useState } from "react";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { useNavigate } from "react-router-dom";
 
 interface SettingsDialogProps {
   open: boolean;
@@ -18,7 +17,6 @@ interface SettingsDialogProps {
 export const SettingsDialog = ({ open, onOpenChange, currentUser, onUserUpdate }: SettingsDialogProps) => {
   const [newNickname, setNewNickname] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const navigate = useNavigate();
 
   const handleNicknameChange = async () => {
     if (!newNickname.trim()) {
@@ -83,17 +81,6 @@ export const SettingsDialog = ({ open, onOpenChange, currentUser, onUserUpdate }
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      await supabase.auth.signOut();
-      toast.success("Logged out successfully");
-      navigate("/");
-    } catch (error) {
-      console.error("Error logging out:", error);
-      toast.error("Failed to log out");
-    }
-  };
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -135,12 +122,6 @@ export const SettingsDialog = ({ open, onOpenChange, currentUser, onUserUpdate }
             >
               {isLoading ? "Updating..." : "Update Nickname"}
             </Button>
-
-            <div className="pt-4 border-t">
-              <Button variant="destructive" onClick={handleLogout} className="w-full">
-                Logout
-              </Button>
-            </div>
           </TabsContent>
 
           <TabsContent value="guidelines" className="space-y-3 max-h-96 overflow-y-auto">

@@ -1,15 +1,11 @@
-import { useState } from "react";
-import { formatDistanceToNow } from "date-fns";
-import { MoreVertical, Reply, Trash2, Copy } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { toast } from "sonner";
+import { useState, useRef, useEffect } from "react";
+import { formatMessageTime } from "@/utils/dateUtils";
+import { Reply, Check, CheckCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ReactionPicker } from "./ReactionPicker";
+import { MessageReactions } from "./MessageReactions";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 interface Message {
   id: string;
@@ -27,84 +23,194 @@ interface MessageBubbleProps {
   isOwn: boolean;
   onReply: () => void;
   onDelete: (messageId: string) => void;
+  currentUserId: string;
+  replyToMessage?: Message | null;
 }
 
-export const MessageBubble = ({ message, isOwn, onReply, onDelete }: MessageBubbleProps) => {
-  const [showActions, setShowActions] = useState(false);
+export const MessageBubble = ({ 
+  message, 
+  isOwn, 
+  onReply, 
+  currentUserId,
+  replyToMessage 
+}: MessageBubbleProps) => {
+  const [showReactionPicker, setShowReactionPicker] = useState(false);
+  const [touchStart, setTouchStart] = useState(0);
+  const [touchEnd, setTouchEnd] = useState(0);
+  const [swipeOffset, setSwipeOffset] = useState(0);
+  const bubbleRef = useRef<HTMLDivElement>(null);
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(message.text);
-    toast.success("Message copied");
+  const formattedTime = formatMessageTime(new Date(message.created_at));
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    setTouchStart(e.touches[0].clientX);
   };
 
-  const formattedTime = formatDistanceToNow(new Date(message.created_at), { addSuffix: true });
+  const handleTouchMove = (e: React.TouchEvent) => {
+    const currentTouch = e.touches[0].clientX;
+    setTouchEnd(currentTouch);
+    
+    const diff = touchStart - currentTouch;
+    // Only allow swipe right (negative diff) and limit to 80px
+    if (diff < 0 && diff > -80) {
+      setSwipeOffset(-diff);
+    }
+  };
+
+  const handleTouchEnd = () => {
+    if (swipeOffset > 50) {
+      onReply();
+    }
+    setSwipeOffset(0);
+    setTouchStart(0);
+    setTouchEnd(0);
+  };
+
+  const handleLongPress = () => {
+    setShowReactionPicker(true);
+  };
+
+  const handleReactionSelect = async (emoji: string) => {
+    try {
+      // Check if user already reacted with this emoji
+      const { data: existing } = await supabase
+        .from("message_reactions")
+        .select("id")
+        .eq("message_id", message.id)
+        .eq("user_id", currentUserId)
+        .eq("emoji", emoji)
+        .single();
+
+      if (existing) {
+        // Remove reaction
+        await supabase
+          .from("message_reactions")
+          .delete()
+          .eq("id", existing.id);
+      } else {
+        // Add reaction
+        await supabase.from("message_reactions").insert({
+          message_id: message.id,
+          user_id: currentUserId,
+          emoji,
+        });
+      }
+    } catch (error) {
+      console.error("Error handling reaction:", error);
+      toast.error("Failed to add reaction");
+    } finally {
+      setShowReactionPicker(false);
+    }
+  };
+
+  useEffect(() => {
+    let pressTimer: NodeJS.Timeout;
+
+    const handleStart = () => {
+      pressTimer = setTimeout(handleLongPress, 500);
+    };
+
+    const handleEnd = () => {
+      clearTimeout(pressTimer);
+    };
+
+    const element = bubbleRef.current;
+    if (element) {
+      element.addEventListener("mousedown", handleStart);
+      element.addEventListener("mouseup", handleEnd);
+      element.addEventListener("mouseleave", handleEnd);
+      element.addEventListener("touchstart", handleStart);
+      element.addEventListener("touchend", handleEnd);
+    }
+
+    return () => {
+      clearTimeout(pressTimer);
+      if (element) {
+        element.removeEventListener("mousedown", handleStart);
+        element.removeEventListener("mouseup", handleEnd);
+        element.removeEventListener("mouseleave", handleEnd);
+        element.removeEventListener("touchstart", handleStart);
+        element.removeEventListener("touchend", handleEnd);
+      }
+    };
+  }, []);
 
   return (
-    <div
-      className={cn(
-        "group flex gap-2 items-start animate-fade-in",
-        isOwn ? "flex-row-reverse" : "flex-row"
-      )}
-      onMouseEnter={() => setShowActions(true)}
-      onMouseLeave={() => setShowActions(false)}
-    >
-      <div
-        className={cn(
-          "max-w-[75%] rounded-2xl p-3 shadow-sm transition-all",
-          isOwn
-            ? "bg-chat-bubble-sent text-chat-bubble-sent-foreground"
-            : "bg-chat-bubble-received text-chat-bubble-received-foreground"
-        )}
-      >
-        <div className="flex items-center gap-2 mb-1">
-          <span className="text-xs font-semibold">{message.nickname}</span>
-          <span className="text-[10px] opacity-70">{formattedTime}</span>
+    <div className={cn("flex gap-2 items-end mb-1 relative", isOwn ? "flex-row-reverse" : "flex-row")}>
+      {swipeOffset > 0 && (
+        <div className="absolute right-full mr-2 flex items-center text-muted-foreground">
+          <Reply className="h-5 w-5" />
         </div>
-        
-        {message.reply_to && (
-          <div className="bg-chat-bubble-reply rounded-lg p-2 mb-2 text-xs opacity-80">
-            Replying to a message
-          </div>
+      )}
+      
+      <div
+        ref={bubbleRef}
+        className={cn(
+          "max-w-[75%] rounded-lg shadow-sm transition-all relative",
+          isOwn ? "rounded-br-none" : "rounded-bl-none"
         )}
-        
-        <p className="text-sm break-words whitespace-pre-wrap">{message.text}</p>
-        
-        {message.edited_at && (
-          <span className="text-[10px] opacity-70 italic">edited</span>
+        style={{
+          transform: `translateX(${swipeOffset}px)`,
+          transition: swipeOffset > 0 ? "none" : "transform 0.2s",
+        }}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onClick={() => setShowReactionPicker(true)}
+      >
+        <div
+          className={cn(
+            "px-3 py-2 rounded-lg",
+            isOwn
+              ? "bg-chat-bubble-sent text-chat-bubble-sent-foreground"
+              : "bg-chat-bubble-received text-chat-bubble-received-foreground"
+          )}
+        >
+          {!isOwn && (
+            <div className="text-xs font-semibold text-primary mb-1">
+              {message.nickname}
+            </div>
+          )}
+          
+          {replyToMessage && (
+            <div className="bg-chat-bubble-reply/50 border-l-4 border-primary/40 rounded p-2 mb-2 text-xs">
+              <div className="font-semibold text-primary">{replyToMessage.nickname}</div>
+              <div className="opacity-70 truncate">{replyToMessage.text}</div>
+            </div>
+          )}
+          
+          <p className="text-sm break-words whitespace-pre-wrap leading-5">
+            {message.text}
+          </p>
+          
+          <div className={cn(
+            "flex items-center gap-1 mt-1 text-[10px] opacity-70",
+            isOwn ? "justify-end" : "justify-start"
+          )}>
+            <span>{formattedTime}</span>
+            {isOwn && (
+              <CheckCheck className="h-3 w-3" />
+            )}
+            {message.edited_at && (
+              <span className="italic">edited</span>
+            )}
+          </div>
+        </div>
+
+        <MessageReactions messageId={message.id} isOwn={isOwn} />
+
+        {showReactionPicker && (
+          <div className="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 z-50">
+            <ReactionPicker onReactionSelect={handleReactionSelect} />
+          </div>
         )}
       </div>
 
-      {showActions && (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
-            >
-              <MoreVertical className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align={isOwn ? "end" : "start"}>
-            <DropdownMenuItem onClick={onReply}>
-              <Reply className="h-4 w-4 mr-2" />
-              Reply
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={handleCopy}>
-              <Copy className="h-4 w-4 mr-2" />
-              Copy
-            </DropdownMenuItem>
-            {isOwn && (
-              <DropdownMenuItem
-                onClick={() => onDelete(message.id)}
-                className="text-destructive"
-              >
-                <Trash2 className="h-4 w-4 mr-2" />
-                Delete
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
+      {showReactionPicker && (
+        <div
+          className="fixed inset-0 z-40"
+          onClick={() => setShowReactionPicker(false)}
+        />
       )}
     </div>
   );

@@ -3,10 +3,12 @@ import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ArrowLeft, Send, Smile } from "lucide-react";
+import { ArrowLeft, Send, Reply } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { MessageBubble } from "@/components/MessageBubble";
+import { DateSeparator } from "@/components/DateSeparator";
+import { formatMessageDate, shouldShowDateSeparator } from "@/utils/dateUtils";
 import { RealtimeChannel } from "@supabase/supabase-js";
 
 interface Message {
@@ -203,10 +205,15 @@ const ChatRoom = () => {
     }
   };
 
+  const getReplyToMessage = (replyToId: string | null) => {
+    if (!replyToId) return null;
+    return messages.find((m) => m.id === replyToId) || null;
+  };
+
   return (
-    <div className="flex flex-col h-screen bg-background">
+    <div className="flex flex-col h-screen bg-chat-background">
       {/* Header */}
-      <header className="border-b bg-card p-4 flex items-center gap-3">
+      <header className="border-b bg-card p-4 flex items-center gap-3 shadow-sm">
         <Button variant="ghost" size="icon" onClick={() => navigate("/rooms")}>
           <ArrowLeft className="h-5 w-5" />
         </Button>
@@ -222,30 +229,45 @@ const ChatRoom = () => {
       </header>
 
       {/* Messages */}
-      <ScrollArea className="flex-1 p-4">
-        <div className="space-y-2 max-w-4xl mx-auto">
-          {messages.map((message) => (
-            <MessageBubble
-              key={message.id}
-              message={message}
-              isOwn={message.user_id === currentUser?.id}
-              onReply={() => setReplyTo(message)}
-              onDelete={handleDeleteMessage}
-            />
-          ))}
+      <ScrollArea className="flex-1 px-4">
+        <div className="py-4 max-w-4xl mx-auto space-y-1">
+          {messages.map((message, index) => {
+            const prevMessage = index > 0 ? messages[index - 1] : null;
+            const showDateSeparator = shouldShowDateSeparator(
+              new Date(message.created_at),
+              prevMessage ? new Date(prevMessage.created_at) : null
+            );
+
+            return (
+              <div key={message.id}>
+                {showDateSeparator && (
+                  <DateSeparator date={formatMessageDate(new Date(message.created_at))} />
+                )}
+                <MessageBubble
+                  message={message}
+                  isOwn={message.user_id === currentUser?.id}
+                  onReply={() => setReplyTo(message)}
+                  onDelete={handleDeleteMessage}
+                  currentUserId={currentUser?.id || ""}
+                  replyToMessage={getReplyToMessage(message.reply_to)}
+                />
+              </div>
+            );
+          })}
           <div ref={scrollRef} />
         </div>
       </ScrollArea>
 
       {/* Reply Preview */}
       {replyTo && (
-        <div className="border-t bg-muted/50 p-3 max-w-4xl mx-auto w-full">
+        <div className="border-t bg-muted/30 p-3 max-w-4xl mx-auto w-full">
           <div className="flex justify-between items-start">
             <div className="text-sm">
-              <p className="font-medium text-muted-foreground">
+              <p className="font-medium text-primary flex items-center gap-2">
+                <Reply className="h-4 w-4" />
                 Replying to {replyTo.nickname}
               </p>
-              <p className="text-xs truncate">{replyTo.text}</p>
+              <p className="text-xs truncate text-muted-foreground">{replyTo.text}</p>
             </div>
             <Button variant="ghost" size="sm" onClick={() => setReplyTo(null)}>
               Cancel
@@ -263,11 +285,13 @@ const ChatRoom = () => {
             onChange={(e) => setMessageText(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSendMessage()}
             disabled={isLoading}
+            className="flex-1"
           />
           <Button
             size="icon"
             onClick={handleSendMessage}
             disabled={isLoading || !messageText.trim()}
+            className="bg-primary hover:bg-primary/90"
           >
             <Send className="h-4 w-4" />
           </Button>
