@@ -1,0 +1,280 @@
+import { useEffect, useState, useRef } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { ArrowLeft, Send, Smile } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { MessageBubble } from "@/components/MessageBubble";
+import { RealtimeChannel } from "@supabase/supabase-js";
+
+interface Message {
+  id: string;
+  text: string;
+  nickname: string;
+  user_id: string;
+  created_at: string;
+  reply_to: string | null;
+  edited_at: string | null;
+  is_deleted: boolean;
+}
+
+interface Room {
+  id: string;
+  name: string;
+  emoji: string;
+}
+
+const ChatRoom = () => {
+  const { roomId } = useParams();
+  const navigate = useNavigate();
+  const [room, setRoom] = useState<Room | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [messageText, setMessageText] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const channelRef = useRef<RealtimeChannel | null>(null);
+
+  useEffect(() => {
+    checkAuth();
+    loadRoom();
+    loadMessages();
+    subscribeToMessages();
+
+    return () => {
+      if (channelRef.current) {
+        supabase.removeChannel(channelRef.current);
+      }
+    };
+  }, [roomId]);
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  const scrollToBottom = () => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
+  const checkAuth = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    
+    if (!user) {
+      navigate("/");
+      return;
+    }
+
+    const { data: userData } = await supabase
+      .from("users")
+      .select("*")
+      .eq("auth_uid", user.id)
+      .single();
+
+    if (!userData) {
+      navigate("/");
+      return;
+    }
+
+    setCurrentUser(userData);
+  };
+
+  const loadRoom = async () => {
+    const { data, error } = await supabase
+      .from("rooms")
+      .select("*")
+      .eq("id", roomId)
+      .single();
+
+    if (error) {
+      console.error("Error loading room:", error);
+      toast.error("Room not found");
+      navigate("/rooms");
+      return;
+    }
+
+    setRoom(data);
+  };
+
+  const loadMessages = async () => {
+    const { data, error } = await supabase
+      .from("messages")
+      .select("*")
+      .eq("room_id", roomId)
+      .order("created_at", { ascending: true });
+
+    if (error) {
+      console.error("Error loading messages:", error);
+      return;
+    }
+
+    setMessages(data || []);
+  };
+
+  const subscribeToMessages = () => {
+    const channel = supabase
+      .channel(`room-${roomId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "messages",
+          filter: `room_id=eq.${roomId}`,
+        },
+        (payload) => {
+          setMessages((prev) => [...prev, payload.new as Message]);
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "messages",
+          filter: `room_id=eq.${roomId}`,
+        },
+        (payload) => {
+          setMessages((prev) =>
+            prev.map((msg) => (msg.id === payload.new.id ? payload.new as Message : msg))
+          );
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "DELETE",
+          schema: "public",
+          table: "messages",
+          filter: `room_id=eq.${roomId}`,
+        },
+        (payload) => {
+          setMessages((prev) => prev.filter((msg) => msg.id !== payload.old.id));
+        }
+      )
+      .subscribe();
+
+    channelRef.current = channel;
+  };
+
+  const handleSendMessage = async () => {
+    if (!messageText.trim() || !currentUser) return;
+
+    setIsLoading(true);
+
+    try {
+      const { error } = await supabase.from("messages").insert({
+        room_id: roomId,
+        user_id: currentUser.id,
+        nickname: currentUser.nickname,
+        text: messageText.trim(),
+        reply_to: replyTo?.id || null,
+      });
+
+      if (error) throw error;
+
+      setMessageText("");
+      setReplyTo(null);
+    } catch (error) {
+      console.error("Error sending message:", error);
+      toast.error("Failed to send message");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleDeleteMessage = async (messageId: string) => {
+    try {
+      const { error } = await supabase
+        .from("messages")
+        .delete()
+        .eq("id", messageId);
+
+      if (error) throw error;
+
+      toast.success("Message deleted");
+    } catch (error) {
+      console.error("Error deleting message:", error);
+      toast.error("Failed to delete message");
+    }
+  };
+
+  return (
+    <div className="flex flex-col h-screen bg-background">
+      {/* Header */}
+      <header className="border-b bg-card p-4 flex items-center gap-3">
+        <Button variant="ghost" size="icon" onClick={() => navigate("/rooms")}>
+          <ArrowLeft className="h-5 w-5" />
+        </Button>
+        <div className="flex items-center gap-2">
+          <span className="text-2xl">{room?.emoji}</span>
+          <div>
+            <h1 className="font-semibold">{room?.name}</h1>
+            <p className="text-xs text-muted-foreground">
+              {messages.length} messages
+            </p>
+          </div>
+        </div>
+      </header>
+
+      {/* Messages */}
+      <ScrollArea className="flex-1 p-4">
+        <div className="space-y-2 max-w-4xl mx-auto">
+          {messages.map((message) => (
+            <MessageBubble
+              key={message.id}
+              message={message}
+              isOwn={message.user_id === currentUser?.id}
+              onReply={() => setReplyTo(message)}
+              onDelete={handleDeleteMessage}
+            />
+          ))}
+          <div ref={scrollRef} />
+        </div>
+      </ScrollArea>
+
+      {/* Reply Preview */}
+      {replyTo && (
+        <div className="border-t bg-muted/50 p-3 max-w-4xl mx-auto w-full">
+          <div className="flex justify-between items-start">
+            <div className="text-sm">
+              <p className="font-medium text-muted-foreground">
+                Replying to {replyTo.nickname}
+              </p>
+              <p className="text-xs truncate">{replyTo.text}</p>
+            </div>
+            <Button variant="ghost" size="sm" onClick={() => setReplyTo(null)}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Input */}
+      <div className="border-t p-4 bg-card">
+        <div className="flex gap-2 max-w-4xl mx-auto">
+          <Input
+            placeholder="Type a message..."
+            value={messageText}
+            onChange={(e) => setMessageText(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSendMessage()}
+            disabled={isLoading}
+          />
+          <Button
+            size="icon"
+            onClick={handleSendMessage}
+            disabled={isLoading || !messageText.trim()}
+          >
+            <Send className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ChatRoom;

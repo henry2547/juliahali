@@ -57,6 +57,13 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+        chat: {
+          "bubble-sent": "hsl(var(--chat-bubble-sent))",
+          "bubble-sent-foreground": "hsl(var(--chat-bubble-sent-foreground))",
+          "bubble-received": "hsl(var(--chat-bubble-received))",
+          "bubble-received-foreground": "hsl(var(--chat-bubble-received-foreground))",
+          "bubble-reply": "hsl(var(--chat-bubble-reply))",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",

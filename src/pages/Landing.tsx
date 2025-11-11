@@ -1,0 +1,202 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Shield, MessageCircle, Clock, Users } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
+const Landing = () => {
+  const [nickname, setNickname] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [showGuidelines, setShowGuidelines] = useState(false);
+  const navigate = useNavigate();
+
+  const handleJoin = async () => {
+    if (!nickname.trim()) {
+      toast.error("Please enter a nickname");
+      return;
+    }
+
+    if (nickname.length < 3 || nickname.length > 20) {
+      toast.error("Nickname must be 3-20 characters");
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      // Check if nickname is available
+      const { data: existingNickname } = await supabase
+        .from("active_nicknames")
+        .select("*")
+        .eq("nickname", nickname.trim())
+        .single();
+
+      if (existingNickname) {
+        toast.error("This nickname is already taken. Please choose another.");
+        setIsLoading(false);
+        return;
+      }
+
+      // Sign in anonymously
+      const { data: authData, error: authError } = await supabase.auth.signInAnonymously();
+      
+      if (authError) throw authError;
+
+      const authUid = authData.user?.id;
+      if (!authUid) throw new Error("Failed to create anonymous session");
+
+      // Create user profile
+      const { data: userData, error: userError } = await supabase
+        .from("users")
+        .insert({
+          auth_uid: authUid,
+          nickname: nickname.trim(),
+        })
+        .select()
+        .single();
+
+      if (userError) throw userError;
+
+      // Lock the nickname
+      const { error: nicknameError } = await supabase
+        .from("active_nicknames")
+        .insert({
+          nickname: nickname.trim(),
+          user_id: userData.id,
+        });
+
+      if (nicknameError) throw nicknameError;
+
+      toast.success("Welcome to Julia Hali!");
+      navigate("/rooms");
+    } catch (error) {
+      console.error("Error joining:", error);
+      toast.error("Failed to join. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-primary/5 via-background to-accent/5">
+      <Card className="w-full max-w-md shadow-xl">
+        <CardHeader className="text-center space-y-2">
+          <div className="flex justify-center mb-4">
+            <MessageCircle className="h-16 w-16 text-primary" />
+          </div>
+          <CardTitle className="text-3xl font-bold">Julia Hali</CardTitle>
+          <CardDescription className="text-base">
+            Anonymous, safe, and supportive conversations
+          </CardDescription>
+        </CardHeader>
+        
+        <CardContent className="space-y-6">
+          {!showGuidelines ? (
+            <>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex flex-col items-center text-center p-4 rounded-lg bg-muted/50">
+                  <Shield className="h-6 w-6 text-primary mb-2" />
+                  <p className="text-sm font-medium">Anonymous</p>
+                </div>
+                <div className="flex flex-col items-center text-center p-4 rounded-lg bg-muted/50">
+                  <Clock className="h-6 w-6 text-primary mb-2" />
+                  <p className="text-sm font-medium">3-Day Chats</p>
+                </div>
+                <div className="flex flex-col items-center text-center p-4 rounded-lg bg-muted/50">
+                  <Users className="h-6 w-6 text-primary mb-2" />
+                  <p className="text-sm font-medium">Community</p>
+                </div>
+                <div className="flex flex-col items-center text-center p-4 rounded-lg bg-muted/50">
+                  <MessageCircle className="h-6 w-6 text-primary mb-2" />
+                  <p className="text-sm font-medium">Real-time</p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="nickname">Choose a Nickname</Label>
+                <Input
+                  id="nickname"
+                  placeholder="Enter your nickname"
+                  value={nickname}
+                  onChange={(e) => setNickname(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleJoin()}
+                  maxLength={20}
+                  disabled={isLoading}
+                />
+                <p className="text-xs text-muted-foreground">
+                  3-20 characters. This nickname is yours for 3 days.
+                </p>
+              </div>
+
+              <Alert>
+                <AlertDescription className="text-sm">
+                  By joining, you agree to our{" "}
+                  <button
+                    onClick={() => setShowGuidelines(true)}
+                    className="underline text-primary hover:text-primary/80"
+                  >
+                    Community Guidelines
+                  </button>
+                </AlertDescription>
+              </Alert>
+            </>
+          ) : (
+            <div className="space-y-4 max-h-96 overflow-y-auto">
+              <h3 className="font-semibold text-lg">Community Guidelines</h3>
+              <div className="space-y-3 text-sm">
+                <div>
+                  <h4 className="font-medium mb-1">🤝 Be Respectful</h4>
+                  <p className="text-muted-foreground">Treat everyone with kindness and empathy. No harassment, hate speech, or discrimination.</p>
+                </div>
+                <div>
+                  <h4 className="font-medium mb-1">🔒 Stay Anonymous</h4>
+                  <p className="text-muted-foreground">Don't share personal information like real names, locations, or contact details.</p>
+                </div>
+                <div>
+                  <h4 className="font-medium mb-1">💬 Keep it Supportive</h4>
+                  <p className="text-muted-foreground">This is a safe space for open conversations. Listen, support, and be understanding.</p>
+                </div>
+                <div>
+                  <h4 className="font-medium mb-1">⚠️ No Spam or Abuse</h4>
+                  <p className="text-muted-foreground">Don't flood chats with repeated messages or offensive content.</p>
+                </div>
+                <div>
+                  <h4 className="font-medium mb-1">🛡️ Report Issues</h4>
+                  <p className="text-muted-foreground">If you see inappropriate content, use the report function.</p>
+                </div>
+                <div>
+                  <h4 className="font-medium mb-1">⏰ Temporary Chats</h4>
+                  <p className="text-muted-foreground">All messages automatically delete after 3 days for your privacy.</p>
+                </div>
+              </div>
+            </div>
+          )}
+        </CardContent>
+
+        <CardFooter className="flex gap-2">
+          {showGuidelines ? (
+            <>
+              <Button variant="outline" onClick={() => setShowGuidelines(false)} className="flex-1">
+                Back
+              </Button>
+              <Button onClick={handleJoin} disabled={isLoading || !nickname.trim()} className="flex-1">
+                {isLoading ? "Joining..." : "Accept & Join"}
+              </Button>
+            </>
+          ) : (
+            <Button onClick={handleJoin} disabled={isLoading || !nickname.trim()} className="w-full" size="lg">
+              {isLoading ? "Joining..." : "Start Chatting"}
+            </Button>
+          )}
+        </CardFooter>
+      </Card>
+    </div>
+  );
+};
+
+export default Landing;
