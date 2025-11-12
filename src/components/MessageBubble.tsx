@@ -79,7 +79,7 @@ export const MessageBubble = ({
         .eq("message_id", message.id)
         .eq("user_id", currentUserId)
         .eq("emoji", emoji)
-        .single();
+        .maybeSingle();
 
       if (existing) {
         // Remove reaction
