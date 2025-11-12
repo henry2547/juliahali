@@ -39,6 +39,7 @@ export const MessageBubble = ({
   const [touchEnd, setTouchEnd] = useState(0);
   const [swipeOffset, setSwipeOffset] = useState(0);
   const bubbleRef = useRef<HTMLDivElement>(null);
+  const [reactionVersion, setReactionVersion] = useState(0);
 
   const formattedTime = formatMessageTime(new Date(message.created_at));
 
@@ -82,18 +83,18 @@ export const MessageBubble = ({
         .maybeSingle();
 
       if (existing) {
-        // Remove reaction
         await supabase
           .from("message_reactions")
           .delete()
           .eq("id", existing.id);
+        setReactionVersion((v) => v + 1);
       } else {
-        // Add reaction
         await supabase.from("message_reactions").insert({
           message_id: message.id,
           user_id: currentUserId,
           emoji,
         });
+        setReactionVersion((v) => v + 1);
       }
     } catch (error) {
       console.error("Error handling reaction:", error);
@@ -197,7 +198,7 @@ export const MessageBubble = ({
           </div>
         </div>
 
-        <MessageReactions messageId={message.id} isOwn={isOwn} />
+        <MessageReactions messageId={message.id} isOwn={isOwn} refreshKey={reactionVersion} />
 
         {showReactionPicker && (
           <div className={cn(

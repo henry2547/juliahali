@@ -10,9 +10,10 @@ interface Reaction {
 interface MessageReactionsProps {
   messageId: string;
   isOwn: boolean;
+  refreshKey?: number;
 }
 
-export const MessageReactions = ({ messageId, isOwn }: MessageReactionsProps) => {
+export const MessageReactions = ({ messageId, isOwn, refreshKey }: MessageReactionsProps) => {
   const [reactions, setReactions] = useState<Reaction[]>([]);
 
   useEffect(() => {
@@ -38,6 +39,12 @@ export const MessageReactions = ({ messageId, isOwn }: MessageReactionsProps) =>
       supabase.removeChannel(channel);
     };
   }, [messageId]);
+
+  useEffect(() => {
+    if (refreshKey !== undefined) {
+      loadReactions();
+    }
+  }, [refreshKey]);
 
   const loadReactions = async () => {
     const { data, error } = await supabase
