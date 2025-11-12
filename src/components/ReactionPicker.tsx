@@ -12,7 +12,7 @@ export const ReactionPicker = ({ onReactionSelect, className }: ReactionPickerPr
   return (
     <div
       className={cn(
-        "flex gap-1 p-2 bg-card rounded-full shadow-lg border animate-scale-in",
+        "flex gap-0.5 p-1.5 bg-card rounded-full shadow-xl border animate-scale-in whitespace-nowrap",
         className
       )}
     >
@@ -21,7 +21,7 @@ export const ReactionPicker = ({ onReactionSelect, className }: ReactionPickerPr
           key={emoji}
           variant="ghost"
           size="sm"
-          className="h-10 w-10 p-0 hover:scale-125 transition-transform text-xl"
+          className="h-9 w-9 min-w-[2.25rem] p-0 hover:scale-110 transition-transform text-lg flex-shrink-0"
           onClick={() => onReactionSelect(emoji)}
         >
           {emoji}

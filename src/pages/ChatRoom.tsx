@@ -129,7 +129,21 @@ const ChatRoom = () => {
           filter: `room_id=eq.${roomId}`,
         },
         (payload) => {
-          setMessages((prev) => [...prev, payload.new as Message]);
+          const newMessage = payload.new as Message;
+          // Replace temp message or add new message
+          setMessages((prev) => {
+            const hasTemp = prev.some((msg) => msg.id.startsWith("temp-"));
+            if (hasTemp) {
+              // Replace the last temp message with the real one
+              const withoutTemp = prev.filter((msg) => !msg.id.startsWith("temp-"));
+              return [...withoutTemp, newMessage];
+            }
+            // Avoid duplicates
+            if (prev.some((msg) => msg.id === newMessage.id)) {
+              return prev;
+            }
+            return [...prev, newMessage];
+          });
         }
       )
       .on(
@@ -168,22 +182,37 @@ const ChatRoom = () => {
 
     setIsLoading(true);
 
+    const optimisticMessage: Message = {
+      id: `temp-${Date.now()}`,
+      user_id: currentUser.id,
+      nickname: currentUser.nickname,
+      text: messageText.trim(),
+      reply_to: replyTo?.id || null,
+      created_at: new Date().toISOString(),
+      edited_at: null,
+      is_deleted: false,
+    };
+
+    // Add message optimistically
+    setMessages((prev) => [...prev, optimisticMessage]);
+    setMessageText("");
+    setReplyTo(null);
+
     try {
       const { error } = await supabase.from("messages").insert({
         room_id: roomId,
         user_id: currentUser.id,
         nickname: currentUser.nickname,
-        text: messageText.trim(),
-        reply_to: replyTo?.id || null,
+        text: optimisticMessage.text,
+        reply_to: optimisticMessage.reply_to,
       });
 
       if (error) throw error;
-
-      setMessageText("");
-      setReplyTo(null);
     } catch (error) {
       console.error("Error sending message:", error);
       toast.error("Failed to send message");
+      // Remove optimistic message on error
+      setMessages((prev) => prev.filter((msg) => msg.id !== optimisticMessage.id));
     } finally {
       setIsLoading(false);
     }
