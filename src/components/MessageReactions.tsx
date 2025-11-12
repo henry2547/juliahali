@@ -40,10 +40,15 @@ export const MessageReactions = ({ messageId, isOwn }: MessageReactionsProps) =>
   }, [messageId]);
 
   const loadReactions = async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("message_reactions")
       .select("*")
       .eq("message_id", messageId);
+
+    if (error) {
+      console.error("Error loading reactions:", error);
+      return;
+    }
 
     if (data) {
       setReactions(data);
@@ -59,14 +64,14 @@ export const MessageReactions = ({ messageId, isOwn }: MessageReactionsProps) =>
   }, {} as Record<string, number>);
 
   return (
-    <div className={`flex flex-wrap gap-1 mt-1 ${isOwn ? "justify-end" : "justify-start"}`}>
+    <div className={`flex flex-wrap gap-1 mt-1.5 ${isOwn ? "justify-end" : "justify-start"}`}>
       {Object.entries(groupedReactions).map(([emoji, count]) => (
         <div
           key={emoji}
-          className="flex items-center gap-1 px-2 py-0.5 bg-muted/80 rounded-full text-xs"
+          className="flex items-center gap-1 px-2 py-1 bg-accent/50 backdrop-blur-sm rounded-full text-xs border border-border/50"
         >
-          <span>{emoji}</span>
-          <span className="text-muted-foreground">{count}</span>
+          <span className="text-sm">{emoji}</span>
+          <span className="text-muted-foreground font-medium">{count}</span>
         </div>
       ))}
     </div>

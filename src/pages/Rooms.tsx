@@ -14,8 +14,12 @@ interface Room {
   emoji: string;
 }
 
+interface RoomWithCount extends Room {
+  messageCount: number;
+}
+
 const Rooms = () => {
-  const [rooms, setRooms] = useState<Room[]>([]);
+  const [rooms, setRooms] = useState<RoomWithCount[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [showSettings, setShowSettings] = useState(false);
   const navigate = useNavigate();
@@ -59,7 +63,24 @@ const Rooms = () => {
       return;
     }
 
-    setRooms(data || []);
+    if (!data) return;
+
+    // Load message counts for each room
+    const roomsWithCounts = await Promise.all(
+      data.map(async (room) => {
+        const { count } = await supabase
+          .from("messages")
+          .select("*", { count: "exact", head: true })
+          .eq("room_id", room.id);
+
+        return {
+          ...room,
+          messageCount: count || 0,
+        };
+      })
+    );
+
+    setRooms(roomsWithCounts);
   };
 
   return (
@@ -88,9 +109,14 @@ const Rooms = () => {
           {rooms.map((room) => (
             <Card
               key={room.id}
-              className="cursor-pointer transition-all hover:scale-105 hover:shadow-lg"
+              className="cursor-pointer transition-all hover:scale-105 hover:shadow-lg relative"
               onClick={() => navigate(`/room/${room.id}`)}
             >
+              {room.messageCount > 0 && (
+                <div className="absolute top-3 right-3 bg-primary text-primary-foreground text-xs font-semibold px-2 py-1 rounded-full">
+                  {room.messageCount}
+                </div>
+              )}
               <CardHeader>
                 <div className="text-4xl mb-2">{room.emoji}</div>
                 <CardTitle className="text-xl">{room.name}</CardTitle>
