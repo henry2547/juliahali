@@ -12,7 +12,7 @@ export const ReactionPicker = ({ onReactionSelect, className }: ReactionPickerPr
   return (
     <div
       className={cn(
-        "flex gap-0.5 p-1.5 bg-card rounded-full shadow-xl border animate-scale-in whitespace-nowrap",
+        "flex gap-0.5 p-1.5 bg-card rounded-full shadow-xl border animate-scale-in whitespace-nowrap max-w-[92vw]",
         className
       )}
     >

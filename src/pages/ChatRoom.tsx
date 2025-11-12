@@ -241,8 +241,9 @@ const ChatRoom = () => {
 
   return (
     <div className="flex flex-col h-screen bg-chat-background">
-      {/* Header */}
-      <header className="border-b bg-card p-4 flex items-center gap-3 shadow-sm">
+    {/* Header */}
+    <header className="border-b bg-card p-4 flex items-center justify-between shadow-sm">
+      <div className="flex items-center gap-3">
         <Button variant="ghost" size="icon" onClick={() => navigate("/rooms")}>
           <ArrowLeft className="h-5 w-5" />
         </Button>
@@ -250,12 +251,14 @@ const ChatRoom = () => {
           <span className="text-2xl">{room?.emoji}</span>
           <div>
             <h1 className="font-semibold">{room?.name}</h1>
-            <p className="text-xs text-muted-foreground">
-              {messages.length} messages
-            </p>
+            <p className="text-xs text-muted-foreground">Anonymous chat</p>
           </div>
         </div>
-      </header>
+      </div>
+      <div className="text-xs px-2 py-1 rounded-full bg-muted text-muted-foreground">
+        {messages.length} messages
+      </div>
+    </header>
 
       {/* Messages */}
       <ScrollArea className="flex-1 px-4">

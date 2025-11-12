@@ -201,7 +201,7 @@ export const MessageBubble = ({
 
         {showReactionPicker && (
           <div className={cn(
-            "absolute bottom-full mb-2 z-50",
+            "absolute bottom-full mb-2 z-50 max-w-[92vw]",
             isOwn ? "right-0" : "left-0"
           )}>
             <ReactionPicker onReactionSelect={handleReactionSelect} />
