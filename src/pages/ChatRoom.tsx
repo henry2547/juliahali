@@ -3,13 +3,15 @@ import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ArrowLeft, Send, Reply } from "lucide-react";
+import { ArrowLeft, Send, Reply, Bell, Download } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { MessageBubble } from "@/components/MessageBubble";
 import { DateSeparator } from "@/components/DateSeparator";
 import { formatMessageDate, shouldShowDateSeparator } from "@/utils/dateUtils";
 import { RealtimeChannel } from "@supabase/supabase-js";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { useNotifications } from "@/hooks/useNotifications";
 
 interface Message {
   id: string;
@@ -39,6 +41,7 @@ const ChatRoom = () => {
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const channelRef = useRef<RealtimeChannel | null>(null);
+  const { permission, requestPermission, sendNotification } = useNotifications();
 
   useEffect(() => {
     checkAuth();
@@ -130,6 +133,15 @@ const ChatRoom = () => {
         },
         (payload) => {
           const newMessage = payload.new as Message;
+          
+          // Send notification for new messages from others
+          if (newMessage.user_id !== currentUser?.id && permission === "granted") {
+            sendNotification(`${newMessage.nickname} in ${room?.name}`, {
+              body: newMessage.text,
+              tag: `message-${newMessage.id}`,
+            });
+          }
+          
           // Replace temp message or add new message
           setMessages((prev) => {
             const hasTemp = prev.some((msg) => msg.id.startsWith("temp-"));
@@ -234,6 +246,34 @@ const ChatRoom = () => {
     }
   };
 
+  const downloadChat = () => {
+    const chatText = messages
+      .map((msg) => {
+        const time = new Date(msg.created_at).toLocaleString();
+        return `[${time}] ${msg.nickname}: ${msg.text}`;
+      })
+      .join("\n");
+
+    const blob = new Blob([chatText], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${room?.name || "chat"}-export-${Date.now()}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("Chat exported successfully!");
+  };
+
+  const toggleNotifications = async () => {
+    if (permission === "granted") {
+      toast.info("Notifications are already enabled");
+    } else if (permission === "denied") {
+      toast.error("Please enable notifications in your browser settings");
+    } else {
+      await requestPermission();
+    }
+  };
+
   const getReplyToMessage = (replyToId: string | null) => {
     if (!replyToId) return null;
     return messages.find((m) => m.id === replyToId) || null;
@@ -255,8 +295,28 @@ const ChatRoom = () => {
           </div>
         </div>
       </div>
-      <div className="text-xs px-2 py-1 rounded-full bg-muted text-muted-foreground">
-        {messages.length} messages
+      <div className="flex items-center gap-2">
+        <div className="text-xs px-2 py-1 rounded-full bg-muted text-muted-foreground">
+          {messages.length} messages
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={toggleNotifications}
+          className={permission === "granted" ? "text-primary" : ""}
+          title="Enable notifications"
+        >
+          <Bell className="h-5 w-5" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={downloadChat}
+          title="Download chat"
+        >
+          <Download className="h-5 w-5" />
+        </Button>
+        <ThemeToggle />
       </div>
     </header>
 
