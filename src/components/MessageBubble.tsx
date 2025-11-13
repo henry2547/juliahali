@@ -72,6 +72,16 @@ export const MessageBubble = ({
   };
 
   const handleReactionSelect = async (emoji: string) => {
+    // Prevent reacting to messages that haven't been saved yet (temporary IDs)
+    const isUuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      message.id
+    );
+    if (!isUuidV4) {
+      toast.info("Please wait, message is sending...");
+      setShowReactionPicker(false);
+      return;
+    }
+
     try {
       // Check if user already reacted with this emoji
       const { data: existing } = await supabase
