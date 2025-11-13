@@ -16,7 +16,12 @@ interface MessageReactionsProps {
 export const MessageReactions = ({ messageId, isOwn, refreshKey }: MessageReactionsProps) => {
   const [reactions, setReactions] = useState<Reaction[]>([]);
 
+  // Don't load reactions for temp messages
+  const isValidUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(messageId);
+
   useEffect(() => {
+    if (!isValidUuid) return;
+    
     loadReactions();
 
     const channel = supabase
@@ -41,7 +46,7 @@ export const MessageReactions = ({ messageId, isOwn, refreshKey }: MessageReacti
   }, [messageId]);
 
   useEffect(() => {
-    if (refreshKey !== undefined) {
+    if (refreshKey !== undefined && isValidUuid) {
       loadReactions();
     }
   }, [refreshKey]);
