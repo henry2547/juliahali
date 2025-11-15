@@ -1,11 +1,7 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { formatMessageTime } from "@/utils/dateUtils";
-import { Reply, Check, CheckCheck } from "lucide-react";
+import { Reply } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ReactionPicker } from "./ReactionPicker";
-import { MessageReactions } from "./MessageReactions";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
 
 interface Message {
   id: string;
@@ -34,12 +30,10 @@ export const MessageBubble = ({
   currentUserId,
   replyToMessage 
 }: MessageBubbleProps) => {
-  const [showReactionPicker, setShowReactionPicker] = useState(false);
   const [touchStart, setTouchStart] = useState(0);
   const [touchEnd, setTouchEnd] = useState(0);
   const [swipeOffset, setSwipeOffset] = useState(0);
   const bubbleRef = useRef<HTMLDivElement>(null);
-  const [reactionVersion, setReactionVersion] = useState(0);
 
   const formattedTime = formatMessageTime(new Date(message.created_at));
 
@@ -67,85 +61,6 @@ export const MessageBubble = ({
     setTouchEnd(0);
   };
 
-  const handleLongPress = () => {
-    setShowReactionPicker(true);
-  };
-
-  const handleReactionSelect = async (emoji: string) => {
-    // Prevent reacting to messages that haven't been saved yet (temporary IDs)
-    const isUuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-      message.id
-    );
-    if (!isUuidV4) {
-      toast.info("Please wait, message is sending...");
-      setShowReactionPicker(false);
-      return;
-    }
-
-    try {
-      // Check if user already reacted with this emoji
-      const { data: existing } = await supabase
-        .from("message_reactions")
-        .select("id")
-        .eq("message_id", message.id)
-        .eq("user_id", currentUserId)
-        .eq("emoji", emoji)
-        .maybeSingle();
-
-      if (existing) {
-        await supabase
-          .from("message_reactions")
-          .delete()
-          .eq("id", existing.id);
-        setReactionVersion((v) => v + 1);
-      } else {
-        await supabase.from("message_reactions").insert({
-          message_id: message.id,
-          user_id: currentUserId,
-          emoji,
-        });
-        setReactionVersion((v) => v + 1);
-      }
-    } catch (error) {
-      console.error("Error handling reaction:", error);
-      toast.error("Failed to add reaction");
-    } finally {
-      setShowReactionPicker(false);
-    }
-  };
-
-  useEffect(() => {
-    let pressTimer: NodeJS.Timeout;
-
-    const handleStart = () => {
-      pressTimer = setTimeout(handleLongPress, 500);
-    };
-
-    const handleEnd = () => {
-      clearTimeout(pressTimer);
-    };
-
-    const element = bubbleRef.current;
-    if (element) {
-      element.addEventListener("mousedown", handleStart);
-      element.addEventListener("mouseup", handleEnd);
-      element.addEventListener("mouseleave", handleEnd);
-      element.addEventListener("touchstart", handleStart);
-      element.addEventListener("touchend", handleEnd);
-    }
-
-    return () => {
-      clearTimeout(pressTimer);
-      if (element) {
-        element.removeEventListener("mousedown", handleStart);
-        element.removeEventListener("mouseup", handleEnd);
-        element.removeEventListener("mouseleave", handleEnd);
-        element.removeEventListener("touchstart", handleStart);
-        element.removeEventListener("touchend", handleEnd);
-      }
-    };
-  }, []);
-
   return (
     <div className={cn("flex gap-2 items-end mb-1 relative", isOwn ? "flex-row-reverse" : "flex-row")}>
       {swipeOffset > 0 && (
@@ -167,7 +82,6 @@ export const MessageBubble = ({
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        onClick={() => setShowReactionPicker(true)}
       >
         <div
           className={cn(
@@ -199,33 +113,12 @@ export const MessageBubble = ({
             isOwn ? "justify-end" : "justify-start"
           )}>
             <span>{formattedTime}</span>
-            {isOwn && (
-              <CheckCheck className="h-3 w-3" />
-            )}
             {message.edited_at && (
               <span className="italic">edited</span>
             )}
           </div>
         </div>
-
-        <MessageReactions messageId={message.id} isOwn={isOwn} refreshKey={reactionVersion} />
-
-        {showReactionPicker && (
-          <div className={cn(
-            "absolute bottom-full mb-2 z-50 max-w-[92vw]",
-            isOwn ? "right-0" : "left-0"
-          )}>
-            <ReactionPicker onReactionSelect={handleReactionSelect} />
-          </div>
-        )}
       </div>
-
-      {showReactionPicker && (
-        <div
-          className="fixed inset-0 z-40"
-          onClick={() => setShowReactionPicker(false)}
-        />
-      )}
     </div>
   );
 };
