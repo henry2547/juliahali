@@ -12,6 +12,7 @@ import { formatMessageDate, shouldShowDateSeparator } from "@/utils/dateUtils";
 import { RealtimeChannel } from "@supabase/supabase-js";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useNotifications } from "@/hooks/useNotifications";
+import { useRoomActiveUsers } from "@/hooks/useActiveUsers";
 
 interface Message {
   id: string;
