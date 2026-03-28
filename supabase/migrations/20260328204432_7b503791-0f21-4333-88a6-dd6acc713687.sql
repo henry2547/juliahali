@@ -1,0 +1,1 @@
+ALTER TABLE public.typing_indicators ADD CONSTRAINT typing_indicators_user_room_unique UNIQUE (user_id, room_id);
