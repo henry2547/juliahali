@@ -249,24 +249,6 @@ const ChatRoom = () => {
     }
   };
 
-  const downloadChat = () => {
-    const chatText = messages
-      .map((msg) => {
-        const time = new Date(msg.created_at).toLocaleString();
-        return `[${time}] ${msg.nickname}: ${msg.text}`;
-      })
-      .join("\n");
-
-    const blob = new Blob([chatText], { type: "text/plain" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${room?.name || "chat"}-export-${Date.now()}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success("Chat exported successfully!");
-  };
-
   const toggleNotifications = async () => {
     if (permission === "granted") {
       toast.info("Notifications are already enabled");
