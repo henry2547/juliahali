@@ -295,19 +295,19 @@ const ChatRoom = () => {
         <Button
           variant="ghost"
           size="icon"
+          onClick={() => setShowActiveUsers(!showActiveUsers)}
+          title="Active users"
+        >
+          <Users className="h-5 w-5" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
           onClick={toggleNotifications}
           className={permission === "granted" ? "text-primary" : ""}
           title="Enable notifications"
         >
           <Bell className="h-5 w-5" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={downloadChat}
-          title="Download chat"
-        >
-          <Download className="h-5 w-5" />
         </Button>
         <ThemeToggle />
       </div>
