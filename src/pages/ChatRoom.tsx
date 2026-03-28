@@ -313,6 +313,29 @@ const ChatRoom = () => {
       </div>
     </header>
 
+      {/* Active Users Panel */}
+      {showActiveUsers && (
+        <div className="border-b bg-muted/30 px-4 py-3">
+          <div className="max-w-4xl mx-auto">
+            <p className="text-xs font-semibold text-muted-foreground mb-2">Online ({activeUsers.length})</p>
+            <div className="flex flex-wrap gap-2">
+              {activeUsers.map((user) => (
+                <span
+                  key={user.user_id}
+                  className="inline-flex items-center gap-1 text-xs bg-card px-2 py-1 rounded-full border"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
+                  {user.nickname}
+                </span>
+              ))}
+              {activeUsers.length === 0 && (
+                <span className="text-xs text-muted-foreground">No active users</span>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Messages */}
       <ScrollArea className="flex-1 px-4">
         <div className="py-4 max-w-4xl mx-auto space-y-1">
