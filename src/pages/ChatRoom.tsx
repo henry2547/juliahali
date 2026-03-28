@@ -276,7 +276,15 @@ const ChatRoom = () => {
           <span className="text-2xl">{room?.emoji}</span>
           <div>
             <h1 className="font-semibold">{room?.name}</h1>
-            <p className="text-xs text-muted-foreground">Anonymous chat</p>
+           <p className="text-xs text-muted-foreground">
+              <span className="flex items-center gap-1">
+                <span className="relative flex h-1.5 w-1.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-green-500"></span>
+                </span>
+                {activeUsers.length} online
+              </span>
+            </p>
           </div>
         </div>
       </div>
