@@ -25,6 +25,7 @@ const Rooms = () => {
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [showSettings, setShowSettings] = useState(false);
   const navigate = useNavigate();
+  const { activeUsers } = useActiveUsers();
 
   useEffect(() => {
     checkAuth();
