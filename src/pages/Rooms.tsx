@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Settings } from "lucide-react";
+import { Settings, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { SettingsDialog } from "@/components/SettingsDialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { useActiveUsers } from "@/hooks/useActiveUsers";
 
 interface Room {
   id: string;
@@ -24,6 +25,7 @@ const Rooms = () => {
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [showSettings, setShowSettings] = useState(false);
   const navigate = useNavigate();
+  const { activeUsers } = useActiveUsers();
 
   useEffect(() => {
     checkAuth();
@@ -125,6 +127,14 @@ const Rooms = () => {
                 <div className="text-4xl mb-2">{room.emoji}</div>
                 <CardTitle className="text-xl">{room.name}</CardTitle>
                 <CardDescription>{room.description}</CardDescription>
+                <div className="flex items-center gap-1.5 mt-2 text-xs text-muted-foreground">
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+                  </span>
+                  <Users className="h-3 w-3" />
+                  <span>{activeUsers.length} online</span>
+                </div>
               </CardHeader>
             </Card>
           ))}

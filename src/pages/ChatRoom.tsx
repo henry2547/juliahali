@@ -3,7 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ArrowLeft, Send, Reply, Bell, Download } from "lucide-react";
+import { ArrowLeft, Send, Reply, Bell, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { MessageBubble } from "@/components/MessageBubble";
@@ -12,6 +12,7 @@ import { formatMessageDate, shouldShowDateSeparator } from "@/utils/dateUtils";
 import { RealtimeChannel } from "@supabase/supabase-js";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useNotifications } from "@/hooks/useNotifications";
+import { useRoomActiveUsers } from "@/hooks/useActiveUsers";
 
 interface Message {
   id: string;
@@ -42,6 +43,8 @@ const ChatRoom = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const { permission, requestPermission, sendNotification } = useNotifications();
+  const { activeUsers } = useRoomActiveUsers(roomId);
+  const [showActiveUsers, setShowActiveUsers] = useState(false);
 
   useEffect(() => {
     checkAuth();
@@ -246,24 +249,6 @@ const ChatRoom = () => {
     }
   };
 
-  const downloadChat = () => {
-    const chatText = messages
-      .map((msg) => {
-        const time = new Date(msg.created_at).toLocaleString();
-        return `[${time}] ${msg.nickname}: ${msg.text}`;
-      })
-      .join("\n");
-
-    const blob = new Blob([chatText], { type: "text/plain" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${room?.name || "chat"}-export-${Date.now()}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success("Chat exported successfully!");
-  };
-
   const toggleNotifications = async () => {
     if (permission === "granted") {
       toast.info("Notifications are already enabled");
@@ -291,7 +276,15 @@ const ChatRoom = () => {
           <span className="text-2xl">{room?.emoji}</span>
           <div>
             <h1 className="font-semibold">{room?.name}</h1>
-            <p className="text-xs text-muted-foreground">Anonymous chat</p>
+           <p className="text-xs text-muted-foreground">
+              <span className="flex items-center gap-1">
+                <span className="relative flex h-1.5 w-1.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-green-500"></span>
+                </span>
+                {activeUsers.length} online
+              </span>
+            </p>
           </div>
         </div>
       </div>
@@ -302,23 +295,46 @@ const ChatRoom = () => {
         <Button
           variant="ghost"
           size="icon"
+          onClick={() => setShowActiveUsers(!showActiveUsers)}
+          title="Active users"
+        >
+          <Users className="h-5 w-5" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
           onClick={toggleNotifications}
           className={permission === "granted" ? "text-primary" : ""}
           title="Enable notifications"
         >
           <Bell className="h-5 w-5" />
         </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={downloadChat}
-          title="Download chat"
-        >
-          <Download className="h-5 w-5" />
-        </Button>
         <ThemeToggle />
       </div>
     </header>
+
+      {/* Active Users Panel */}
+      {showActiveUsers && (
+        <div className="border-b bg-muted/30 px-4 py-3">
+          <div className="max-w-4xl mx-auto">
+            <p className="text-xs font-semibold text-muted-foreground mb-2">Online ({activeUsers.length})</p>
+            <div className="flex flex-wrap gap-2">
+              {activeUsers.map((user) => (
+                <span
+                  key={user.user_id}
+                  className="inline-flex items-center gap-1 text-xs bg-card px-2 py-1 rounded-full border"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
+                  {user.nickname}
+                </span>
+              ))}
+              {activeUsers.length === 0 && (
+                <span className="text-xs text-muted-foreground">No active users</span>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Messages */}
       <ScrollArea className="flex-1 px-4">
