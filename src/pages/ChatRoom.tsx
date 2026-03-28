@@ -43,6 +43,8 @@ const ChatRoom = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const { permission, requestPermission, sendNotification } = useNotifications();
+  const { activeUsers } = useRoomActiveUsers(roomId);
+  const [showActiveUsers, setShowActiveUsers] = useState(false);
 
   useEffect(() => {
     checkAuth();
