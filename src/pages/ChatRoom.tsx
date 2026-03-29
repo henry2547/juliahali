@@ -323,8 +323,6 @@ const ChatRoom = () => {
         </div>
       </ScrollArea>
 
-      {/* Typing Indicator */}
-      <TypingIndicator typingUsers={typingUsers} />
 
       {/* Reply Preview */}
       {replyTo && (
