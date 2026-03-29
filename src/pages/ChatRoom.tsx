@@ -231,8 +231,15 @@ const ChatRoom = () => {
     
   };
 
+  const handleAcceptGuidelines = () => {
+    localStorage.setItem("julia-hali-guidelines-accepted", "true");
+    setGuidelinesAccepted(true);
+  };
+
   return (
     <div className="flex flex-col h-screen bg-chat-background">
+      {/* Community Guidelines Interstitial */}
+      {!guidelinesAccepted && <CommunityGuidelines onAccept={handleAcceptGuidelines} />}
       {/* Header */}
       <header className="border-b bg-card p-4 flex items-center justify-between shadow-sm">
         <div className="flex items-center gap-3">
