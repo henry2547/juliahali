@@ -171,7 +171,7 @@ const ChatRoom = () => {
       id: `temp-${Date.now()}`,
       user_id: currentUser.id,
       nickname: currentUser.nickname,
-      text: messageText.trim(),
+      text: cleanText,
       reply_to: replyTo?.id || null,
       created_at: new Date().toISOString(),
       edited_at: null,
