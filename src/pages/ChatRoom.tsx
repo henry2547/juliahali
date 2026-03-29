@@ -156,7 +156,7 @@ const ChatRoom = () => {
   const handleSendMessage = async () => {
     if (!messageText.trim() || !currentUser) return;
     setIsLoading(true);
-    await clearTyping();
+    
 
     const optimisticMessage: Message = {
       id: `temp-${Date.now()}`,
