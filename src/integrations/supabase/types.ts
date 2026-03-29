@@ -82,6 +82,45 @@ export type Database = {
           },
         ]
       }
+      message_reports: {
+        Row: {
+          created_at: string
+          id: string
+          message_id: string
+          reason: string
+          reporter_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message_id: string
+          reason?: string
+          reporter_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message_id?: string
+          reason?: string
+          reporter_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_reports_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           created_at: string
@@ -93,6 +132,7 @@ export type Database = {
           moderated: boolean | null
           nickname: string
           reply_to: string | null
+          report_count: number
           room_id: string
           text: string
           user_id: string
@@ -107,6 +147,7 @@ export type Database = {
           moderated?: boolean | null
           nickname: string
           reply_to?: string | null
+          report_count?: number
           room_id: string
           text: string
           user_id: string
@@ -121,6 +162,7 @@ export type Database = {
           moderated?: boolean | null
           nickname?: string
           reply_to?: string | null
+          report_count?: number
           room_id?: string
           text?: string
           user_id?: string

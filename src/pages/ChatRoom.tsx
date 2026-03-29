@@ -8,8 +8,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { MessageBubble } from "@/components/MessageBubble";
 import { DateSeparator } from "@/components/DateSeparator";
-
+import { CommunityGuidelines } from "@/components/CommunityGuidelines";
 import { formatMessageDate, shouldShowDateSeparator } from "@/utils/dateUtils";
+import { sanitizeMessage, containsProfanity } from "@/utils/profanityFilter";
 import { RealtimeChannel } from "@supabase/supabase-js";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useNotifications } from "@/hooks/useNotifications";
@@ -25,6 +26,7 @@ interface Message {
   reply_to: string | null;
   edited_at: string | null;
   is_deleted: boolean;
+  report_count?: number;
 }
 
 interface Room {
@@ -49,7 +51,9 @@ const ChatRoom = () => {
   const { permission, requestPermission, sendNotification } = useNotifications();
   const { activeUsers } = useRoomActiveUsers(roomId);
   const [showActiveUsers, setShowActiveUsers] = useState(false);
-  
+  const [guidelinesAccepted, setGuidelinesAccepted] = useState(() => {
+    return localStorage.getItem("julia-hali-guidelines-accepted") === "true";
+  });
 
   useEffect(() => {
     checkAuth();
@@ -155,6 +159,12 @@ const ChatRoom = () => {
 
   const handleSendMessage = async () => {
     if (!messageText.trim() || !currentUser) return;
+    
+    const cleanText = sanitizeMessage(messageText.trim());
+    if (containsProfanity(messageText.trim())) {
+      toast.warning("Your message was filtered for inappropriate language.");
+    }
+    
     setIsLoading(true);
     
 
@@ -162,7 +172,7 @@ const ChatRoom = () => {
       id: `temp-${Date.now()}`,
       user_id: currentUser.id,
       nickname: currentUser.nickname,
-      text: messageText.trim(),
+      text: cleanText,
       reply_to: replyTo?.id || null,
       created_at: new Date().toISOString(),
       edited_at: null,
@@ -178,7 +188,7 @@ const ChatRoom = () => {
         room_id: roomId,
         user_id: currentUser.id,
         nickname: currentUser.nickname,
-        text: optimisticMessage.text,
+        text: cleanText,
         reply_to: optimisticMessage.reply_to,
       });
       if (error) throw error;
@@ -222,8 +232,15 @@ const ChatRoom = () => {
     
   };
 
+  const handleAcceptGuidelines = () => {
+    localStorage.setItem("julia-hali-guidelines-accepted", "true");
+    setGuidelinesAccepted(true);
+  };
+
   return (
     <div className="flex flex-col h-screen bg-chat-background">
+      {/* Community Guidelines Interstitial */}
+      {!guidelinesAccepted && <CommunityGuidelines onAccept={handleAcceptGuidelines} />}
       {/* Header */}
       <header className="border-b bg-card p-4 flex items-center justify-between shadow-sm">
         <div className="flex items-center gap-3">
