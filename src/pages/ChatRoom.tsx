@@ -8,13 +8,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { MessageBubble } from "@/components/MessageBubble";
 import { DateSeparator } from "@/components/DateSeparator";
-import { TypingIndicator } from "@/components/TypingIndicator";
+
 import { formatMessageDate, shouldShowDateSeparator } from "@/utils/dateUtils";
 import { RealtimeChannel } from "@supabase/supabase-js";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useRoomActiveUsers } from "@/hooks/useActiveUsers";
-import { useTypingIndicator } from "@/hooks/useTypingIndicator";
+
 
 interface Message {
   id: string;
@@ -49,7 +49,7 @@ const ChatRoom = () => {
   const { permission, requestPermission, sendNotification } = useNotifications();
   const { activeUsers } = useRoomActiveUsers(roomId);
   const [showActiveUsers, setShowActiveUsers] = useState(false);
-  const { typingUsers, setTyping, clearTyping } = useTypingIndicator(roomId, currentUser?.id, currentUser?.nickname);
+  
 
   useEffect(() => {
     checkAuth();
@@ -156,7 +156,7 @@ const ChatRoom = () => {
   const handleSendMessage = async () => {
     if (!messageText.trim() || !currentUser) return;
     setIsLoading(true);
-    await clearTyping();
+    
 
     const optimisticMessage: Message = {
       id: `temp-${Date.now()}`,
@@ -219,7 +219,7 @@ const ChatRoom = () => {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setMessageText(e.target.value);
-    if (e.target.value.trim()) setTyping();
+    
   };
 
   return (
@@ -323,8 +323,6 @@ const ChatRoom = () => {
         </div>
       </ScrollArea>
 
-      {/* Typing Indicator */}
-      <TypingIndicator typingUsers={typingUsers} />
 
       {/* Reply Preview */}
       {replyTo && (
