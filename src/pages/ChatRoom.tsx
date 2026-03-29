@@ -219,7 +219,7 @@ const ChatRoom = () => {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setMessageText(e.target.value);
-    if (e.target.value.trim()) setTyping();
+    
   };
 
   return (

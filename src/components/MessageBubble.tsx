@@ -168,18 +168,14 @@ export const MessageBubble = ({
               </div>
             )}
             
-            <p className="text-sm break-words whitespace-pre-wrap leading-5">
-              {message.text}
-            </p>
-            
-            <div className={cn(
-              "flex items-center gap-1 mt-1 text-[10px] opacity-70",
-              isOwn ? "justify-end" : "justify-start"
-            )}>
-              <span>{formattedTime}</span>
-              {message.edited_at && (
-                <span className="italic">edited</span>
-              )}
+            <div className="flex flex-wrap items-end gap-x-2">
+              <p className="text-sm break-words whitespace-pre-wrap leading-5 inline">
+                {message.text}
+              </p>
+              <span className="text-[10px] opacity-60 ml-auto whitespace-nowrap inline-flex items-center gap-1 translate-y-[1px]">
+                {formattedTime}
+                {message.edited_at && <span className="italic">edited</span>}
+              </span>
             </div>
           </div>
         </div>
