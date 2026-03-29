@@ -50,7 +50,9 @@ const ChatRoom = () => {
   const { permission, requestPermission, sendNotification } = useNotifications();
   const { activeUsers } = useRoomActiveUsers(roomId);
   const [showActiveUsers, setShowActiveUsers] = useState(false);
-  
+  const [guidelinesAccepted, setGuidelinesAccepted] = useState(() => {
+    return localStorage.getItem("julia-hali-guidelines-accepted") === "true";
+  });
 
   useEffect(() => {
     checkAuth();
