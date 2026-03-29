@@ -49,7 +49,7 @@ const ChatRoom = () => {
   const { permission, requestPermission, sendNotification } = useNotifications();
   const { activeUsers } = useRoomActiveUsers(roomId);
   const [showActiveUsers, setShowActiveUsers] = useState(false);
-  const { typingUsers, setTyping, clearTyping } = useTypingIndicator(roomId, currentUser?.id, currentUser?.nickname);
+  
 
   useEffect(() => {
     checkAuth();
