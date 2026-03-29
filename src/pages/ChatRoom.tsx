@@ -26,6 +26,7 @@ interface Message {
   reply_to: string | null;
   edited_at: string | null;
   is_deleted: boolean;
+  report_count?: number;
 }
 
 interface Room {
