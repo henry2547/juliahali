@@ -14,7 +14,7 @@ import { RealtimeChannel } from "@supabase/supabase-js";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useRoomActiveUsers } from "@/hooks/useActiveUsers";
-import { useTypingIndicator } from "@/hooks/useTypingIndicator";
+
 
 interface Message {
   id: string;
