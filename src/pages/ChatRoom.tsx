@@ -187,7 +187,7 @@ const ChatRoom = () => {
         room_id: roomId,
         user_id: currentUser.id,
         nickname: currentUser.nickname,
-        text: optimisticMessage.text,
+        text: cleanText,
         reply_to: optimisticMessage.reply_to,
       });
       if (error) throw error;
