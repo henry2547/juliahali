@@ -1,9 +1,10 @@
 import { useState, useRef, useCallback } from "react";
 import { formatMessageTime } from "@/utils/dateUtils";
-import { Reply } from "lucide-react";
+import { Reply, Flag, Eye } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ReactionPicker } from "@/components/ReactionPicker";
 import { MessageReactions } from "@/components/MessageReactions";
+import { ReportDialog } from "@/components/ReportDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -16,6 +17,7 @@ interface Message {
   reply_to: string | null;
   edited_at: string | null;
   is_deleted: boolean;
+  report_count?: number;
 }
 
 interface MessageBubbleProps {
@@ -26,6 +28,8 @@ interface MessageBubbleProps {
   currentUserId: string;
   replyToMessage?: Message | null;
 }
+
+const BLUR_THRESHOLD = 2;
 
 export const MessageBubble = ({ 
   message, 
@@ -38,10 +42,13 @@ export const MessageBubble = ({
   const [swipeOffset, setSwipeOffset] = useState(0);
   const [showReactionPicker, setShowReactionPicker] = useState(false);
   const [reactionRefreshKey, setReactionRefreshKey] = useState(0);
+  const [showReportDialog, setShowReportDialog] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const formattedTime = formatMessageTime(new Date(message.created_at));
+  const isBlurred = !isOwn && (message.report_count || 0) >= BLUR_THRESHOLD && !revealed;
 
   const handleLongPressStart = useCallback(() => {
     longPressTimer.current = setTimeout(() => {
@@ -61,7 +68,6 @@ export const MessageBubble = ({
     if (message.id.startsWith("temp-")) return;
 
     try {
-      // Check if user already reacted with this emoji
       const { data: existing } = await supabase
         .from("message_reactions")
         .select("id")
@@ -70,7 +76,6 @@ export const MessageBubble = ({
         .eq("emoji", emoji);
 
       if (existing && existing.length > 0) {
-        // Remove reaction (toggle)
         await supabase.from("message_reactions").delete().eq("id", existing[0].id);
       } else {
         await supabase.from("message_reactions").insert({
@@ -131,7 +136,7 @@ export const MessageBubble = ({
         <div
           ref={bubbleRef}
           className={cn(
-            "max-w-[85%] rounded-lg shadow-sm transition-all relative cursor-pointer inline-block",
+            "max-w-[85%] rounded-lg shadow-sm transition-all relative cursor-pointer inline-block group",
             isOwn ? "rounded-br-sm rounded-tr-lg" : "rounded-bl-sm rounded-tl-lg"
           )}
           style={{
@@ -149,12 +154,26 @@ export const MessageBubble = ({
         >
           <div
             className={cn(
-              "px-3 py-2 rounded-lg",
+              "px-3 py-2 rounded-lg relative",
               isOwn
                 ? "bg-chat-bubble-sent text-chat-bubble-sent-foreground"
-                : "bg-chat-bubble-received text-chat-bubble-received-foreground"
+                : "bg-chat-bubble-received text-chat-bubble-received-foreground",
+              isBlurred && "select-none"
             )}
           >
+            {/* Blurred content overlay */}
+            {isBlurred && (
+              <div
+                className="absolute inset-0 rounded-lg flex items-center justify-center z-10 bg-muted/80 backdrop-blur-sm cursor-pointer"
+                onClick={() => setRevealed(true)}
+              >
+                <span className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
+                  <Eye className="h-3.5 w-3.5" />
+                  Flagged — tap to reveal
+                </span>
+              </div>
+            )}
+
             {!isOwn && (
               <div className="text-xs font-semibold text-primary mb-1">
                 {message.nickname}
@@ -169,7 +188,7 @@ export const MessageBubble = ({
             )}
             
             <div className="flex flex-wrap items-end gap-x-2">
-              <p className="text-sm break-words whitespace-pre-wrap leading-5 inline">
+              <p className={cn("text-sm break-words whitespace-pre-wrap leading-5 inline", isBlurred && "blur-md")}>
                 {message.text}
               </p>
               <span className="text-[10px] opacity-60 ml-auto whitespace-nowrap inline-flex items-center gap-1 translate-y-[1px]">
@@ -178,6 +197,17 @@ export const MessageBubble = ({
               </span>
             </div>
           </div>
+
+          {/* Report button - visible on hover for non-own messages */}
+          {!isOwn && !message.id.startsWith("temp-") && (
+            <button
+              onClick={(e) => { e.stopPropagation(); setShowReportDialog(true); }}
+              className="absolute -top-2 -right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-card border rounded-full p-1 shadow-sm hover:bg-destructive/10"
+              title="Report message"
+            >
+              <Flag className="h-3 w-3 text-muted-foreground hover:text-destructive" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -186,6 +216,14 @@ export const MessageBubble = ({
         messageId={message.id}
         isOwn={isOwn}
         refreshKey={reactionRefreshKey}
+      />
+
+      {/* Report Dialog */}
+      <ReportDialog
+        open={showReportDialog}
+        onOpenChange={setShowReportDialog}
+        messageId={message.id}
+        currentUserId={currentUserId}
       />
     </div>
   );

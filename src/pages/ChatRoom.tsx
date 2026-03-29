@@ -8,8 +8,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { MessageBubble } from "@/components/MessageBubble";
 import { DateSeparator } from "@/components/DateSeparator";
-
+import { CommunityGuidelines } from "@/components/CommunityGuidelines";
 import { formatMessageDate, shouldShowDateSeparator } from "@/utils/dateUtils";
+import { sanitizeMessage, containsProfanity } from "@/utils/profanityFilter";
 import { RealtimeChannel } from "@supabase/supabase-js";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useNotifications } from "@/hooks/useNotifications";
