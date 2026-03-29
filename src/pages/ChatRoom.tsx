@@ -158,6 +158,12 @@ const ChatRoom = () => {
 
   const handleSendMessage = async () => {
     if (!messageText.trim() || !currentUser) return;
+    
+    const cleanText = sanitizeMessage(messageText.trim());
+    if (containsProfanity(messageText.trim())) {
+      toast.warning("Your message was filtered for inappropriate language.");
+    }
+    
     setIsLoading(true);
     
 
