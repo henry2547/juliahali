@@ -125,7 +125,13 @@ const Rooms = () => {
                     {room.messageCount}
                   </div>
                 )}
-                <CardHeader>
+                <CardHeader className="relative">
+                  {mentionRooms.has(room.id) && (
+                    <span className="absolute top-3 left-3 flex h-3 w-3">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-destructive opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-3 w-3 bg-destructive"></span>
+                    </span>
+                  )}
                   <div className="text-4xl mb-2">{room.emoji}</div>
                   <CardTitle className={cn("text-xl", theme.accent)}>{room.name}</CardTitle>
                   <CardDescription>{room.description}</CardDescription>
