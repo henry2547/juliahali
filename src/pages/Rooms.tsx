@@ -118,7 +118,7 @@ const Rooms = () => {
               <Card
                 key={room.id}
                 className={cn("cursor-pointer transition-all hover:scale-105 hover:shadow-lg relative", theme.accentMuted)}
-                onClick={() => navigate(`/room/${room.id}`)}
+                onClick={() => { markRoomSeen(room.id); navigate(`/room/${room.id}`); }}
               >
                 {room.messageCount > 0 && (
                   <div className={cn("absolute top-3 right-3 text-xs font-semibold px-2 py-1 rounded-full", theme.badge, theme.badgeText)}>
