@@ -34,6 +34,7 @@ const Rooms = () => {
   const [showSettings, setShowSettings] = useState(false);
   const navigate = useNavigate();
   const { activeUsers } = useActiveUsers();
+  const { mentionRooms, markRoomSeen } = useMentionBadges(currentUser?.nickname);
 
   useEffect(() => {
     checkAuth();
