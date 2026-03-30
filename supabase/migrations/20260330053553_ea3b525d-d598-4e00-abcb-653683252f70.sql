@@ -1,0 +1,2 @@
+ALTER TABLE public.rooms ADD COLUMN IF NOT EXISTS pinned_message text DEFAULT NULL;
+ALTER TABLE public.rooms ADD COLUMN IF NOT EXISTS theme text DEFAULT NULL;

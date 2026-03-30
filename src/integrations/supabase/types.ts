@@ -198,6 +198,8 @@ export type Database = {
           emoji: string | null
           id: string
           name: string
+          pinned_message: string | null
+          theme: string | null
         }
         Insert: {
           created_at?: string
@@ -205,6 +207,8 @@ export type Database = {
           emoji?: string | null
           id?: string
           name: string
+          pinned_message?: string | null
+          theme?: string | null
         }
         Update: {
           created_at?: string
@@ -212,6 +216,8 @@ export type Database = {
           emoji?: string | null
           id?: string
           name?: string
+          pinned_message?: string | null
+          theme?: string | null
         }
         Relationships: []
       }
