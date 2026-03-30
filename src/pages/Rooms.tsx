@@ -8,20 +8,27 @@ import { toast } from "sonner";
 import { SettingsDialog } from "@/components/SettingsDialog";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useActiveUsers } from "@/hooks/useActiveUsers";
+import { RoomHeatBadge } from "@/components/RoomHeatBadge";
+import { getRoomTheme, getHeatLevel, HeatLevel } from "@/utils/roomThemes";
+import { cn } from "@/lib/utils";
 
 interface Room {
   id: string;
   name: string;
   description: string;
   emoji: string;
+  theme: string | null;
+  pinned_message: string | null;
 }
 
-interface RoomWithCount extends Room {
+interface RoomWithStats extends Room {
   messageCount: number;
+  recentCount: number;
+  heat: HeatLevel;
 }
 
 const Rooms = () => {
-  const [rooms, setRooms] = useState<RoomWithCount[]>([]);
+  const [rooms, setRooms] = useState<RoomWithStats[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [showSettings, setShowSettings] = useState(false);
   const navigate = useNavigate();
@@ -34,11 +41,7 @@ const Rooms = () => {
 
   const checkAuth = async () => {
     const { data: { user } } = await supabase.auth.getUser();
-    
-    if (!user) {
-      navigate("/");
-      return;
-    }
+    if (!user) { navigate("/"); return; }
 
     const { data: userData } = await supabase
       .from("users")
@@ -46,11 +49,7 @@ const Rooms = () => {
       .eq("auth_uid", user.id)
       .single();
 
-    if (!userData) {
-      navigate("/");
-      return;
-    }
-
+    if (!userData) { navigate("/"); return; }
     setCurrentUser(userData);
   };
 
@@ -60,30 +59,29 @@ const Rooms = () => {
       .select("*")
       .order("created_at");
 
-    if (error) {
-      console.error("Error loading rooms:", error);
-      toast.error("Failed to load rooms");
-      return;
-    }
-
+    if (error) { console.error("Error loading rooms:", error); toast.error("Failed to load rooms"); return; }
     if (!data) return;
 
-    // Load message counts for each room
-    const roomsWithCounts = await Promise.all(
-      data.map(async (room) => {
-        const { count } = await supabase
-          .from("messages")
-          .select("*", { count: "exact", head: true })
-          .eq("room_id", room.id);
+    const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
 
+    const roomsWithStats = await Promise.all(
+      data.map(async (room) => {
+        const [{ count: totalCount }, { count: recentCount }] = await Promise.all([
+          supabase.from("messages").select("*", { count: "exact", head: true }).eq("room_id", room.id),
+          supabase.from("messages").select("*", { count: "exact", head: true }).eq("room_id", room.id).gte("created_at", oneHourAgo),
+        ]);
+
+        const recent = recentCount || 0;
         return {
           ...room,
-          messageCount: count || 0,
+          messageCount: totalCount || 0,
+          recentCount: recent,
+          heat: getHeatLevel(recent),
         };
       })
     );
 
-    setRooms(roomsWithCounts);
+    setRooms(roomsWithStats);
   };
 
   return (
@@ -112,32 +110,38 @@ const Rooms = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {rooms.map((room) => (
-            <Card
-              key={room.id}
-              className="cursor-pointer transition-all hover:scale-105 hover:shadow-lg relative"
-              onClick={() => navigate(`/room/${room.id}`)}
-            >
-              {room.messageCount > 0 && (
-                <div className="absolute top-3 right-3 bg-primary text-primary-foreground text-xs font-semibold px-2 py-1 rounded-full">
-                  {room.messageCount}
-                </div>
-              )}
-              <CardHeader>
-                <div className="text-4xl mb-2">{room.emoji}</div>
-                <CardTitle className="text-xl">{room.name}</CardTitle>
-                <CardDescription>{room.description}</CardDescription>
-                <div className="flex items-center gap-1.5 mt-2 text-xs text-muted-foreground">
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-                  </span>
-                  <Users className="h-3 w-3" />
-                  <span>{activeUsers.length} online</span>
-                </div>
-              </CardHeader>
-            </Card>
-          ))}
+          {rooms.map((room) => {
+            const theme = getRoomTheme(room.theme);
+            return (
+              <Card
+                key={room.id}
+                className={cn("cursor-pointer transition-all hover:scale-105 hover:shadow-lg relative", theme.accentMuted)}
+                onClick={() => navigate(`/room/${room.id}`)}
+              >
+                {room.messageCount > 0 && (
+                  <div className={cn("absolute top-3 right-3 text-xs font-semibold px-2 py-1 rounded-full", theme.badge, theme.badgeText)}>
+                    {room.messageCount}
+                  </div>
+                )}
+                <CardHeader>
+                  <div className="text-4xl mb-2">{room.emoji}</div>
+                  <CardTitle className={cn("text-xl", theme.accent)}>{room.name}</CardTitle>
+                  <CardDescription>{room.description}</CardDescription>
+                  <div className="flex items-center justify-between mt-2">
+                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <span className="relative flex h-2 w-2">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+                      </span>
+                      <Users className="h-3 w-3" />
+                      <span>{activeUsers.length} online</span>
+                    </div>
+                    <RoomHeatBadge heat={room.heat} />
+                  </div>
+                </CardHeader>
+              </Card>
+            );
+          })}
         </div>
       </main>
 
