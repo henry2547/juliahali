@@ -10,6 +10,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { useActiveUsers } from "@/hooks/useActiveUsers";
 import { RoomHeatBadge } from "@/components/RoomHeatBadge";
 import { getRoomTheme, getHeatLevel, HeatLevel } from "@/utils/roomThemes";
+import { useMentionBadges } from "@/hooks/useMentionBadges";
 import { cn } from "@/lib/utils";
 
 interface Room {
