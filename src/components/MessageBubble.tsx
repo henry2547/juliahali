@@ -31,6 +31,17 @@ interface MessageBubbleProps {
 
 const BLUR_THRESHOLD = 2;
 
+const renderMessageText = (text: string) => {
+  const parts = text.split(/(@\w+)/g);
+  return parts.map((part, i) =>
+    /^@\w+$/.test(part) ? (
+      <span key={i} className="text-blue-500 font-semibold">{part}</span>
+    ) : (
+      <span key={i}>{part}</span>
+    )
+  );
+};
+
 export const MessageBubble = ({ 
   message, 
   isOwn, 
