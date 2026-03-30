@@ -31,6 +31,17 @@ interface MessageBubbleProps {
 
 const BLUR_THRESHOLD = 2;
 
+const renderMessageText = (text: string) => {
+  const parts = text.split(/(@\w+)/g);
+  return parts.map((part, i) =>
+    /^@\w+$/.test(part) ? (
+      <span key={i} className="text-blue-500 font-semibold">{part}</span>
+    ) : (
+      <span key={i}>{part}</span>
+    )
+  );
+};
+
 export const MessageBubble = ({ 
   message, 
   isOwn, 
@@ -189,7 +200,7 @@ export const MessageBubble = ({
             
             <div className="flex flex-wrap items-end gap-x-2">
               <p className={cn("text-sm break-words whitespace-pre-wrap leading-5 inline", isBlurred && "blur-md")}>
-                {message.text}
+                {renderMessageText(message.text)}
               </p>
               <span className="text-[10px] opacity-60 ml-auto whitespace-nowrap inline-flex items-center gap-1 translate-y-[1px]">
                 {formattedTime}
