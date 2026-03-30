@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,13 +9,16 @@ import { toast } from "sonner";
 import { MessageBubble } from "@/components/MessageBubble";
 import { DateSeparator } from "@/components/DateSeparator";
 import { CommunityGuidelines } from "@/components/CommunityGuidelines";
+import { PinnedAnnouncement } from "@/components/PinnedAnnouncement";
+import { MentionSuggest } from "@/components/MentionSuggest";
 import { formatMessageDate, shouldShowDateSeparator } from "@/utils/dateUtils";
 import { sanitizeMessage, containsProfanity } from "@/utils/profanityFilter";
+import { getRoomTheme } from "@/utils/roomThemes";
 import { RealtimeChannel } from "@supabase/supabase-js";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useRoomActiveUsers } from "@/hooks/useActiveUsers";
-
+import { cn } from "@/lib/utils";
 
 interface Message {
   id: string;
@@ -33,6 +36,8 @@ interface Room {
   id: string;
   name: string;
   emoji: string;
+  theme: string | null;
+  pinned_message: string | null;
 }
 
 const ChatRoom = () => {
@@ -46,6 +51,7 @@ const ChatRoom = () => {
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [showSearch, setShowSearch] = useState(false);
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const { permission, requestPermission, sendNotification } = useNotifications();
@@ -54,6 +60,18 @@ const ChatRoom = () => {
   const [guidelinesAccepted, setGuidelinesAccepted] = useState(() => {
     return localStorage.getItem("julia-hali-guidelines-accepted") === "true";
   });
+
+  const roomTheme = useMemo(() => getRoomTheme(room?.theme), [room?.theme]);
+
+  // Unique nicknames from active users for @mention
+  const mentionSuggestions = useMemo(() => {
+    if (mentionQuery === null) return [];
+    const q = mentionQuery.toLowerCase();
+    return activeUsers
+      .map((u) => u.nickname)
+      .filter((n) => n.toLowerCase().includes(q) && n !== currentUser?.nickname)
+      .slice(0, 5);
+  }, [mentionQuery, activeUsers, currentUser?.nickname]);
 
   useEffect(() => {
     checkAuth();
@@ -71,6 +89,17 @@ const ChatRoom = () => {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && replyTo) {
+        setReplyTo(null);
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [replyTo]);
 
   const scrollToBottom = () => {
     if (scrollRef.current) {
@@ -159,14 +188,17 @@ const ChatRoom = () => {
 
   const handleSendMessage = async () => {
     if (!messageText.trim() || !currentUser) return;
-    
+
     const cleanText = sanitizeMessage(messageText.trim());
     if (containsProfanity(messageText.trim())) {
       toast.warning("Your message was filtered for inappropriate language.");
     }
-    
+
+    // Extract mentions
+    const mentionMatches = cleanText.match(/@(\w+)/g);
+    const mentions = mentionMatches ? mentionMatches.map((m) => m.slice(1)) : [];
+
     setIsLoading(true);
-    
 
     const optimisticMessage: Message = {
       id: `temp-${Date.now()}`,
@@ -182,6 +214,7 @@ const ChatRoom = () => {
     setMessages((prev) => [...prev, optimisticMessage]);
     setMessageText("");
     setReplyTo(null);
+    setMentionQuery(null);
 
     try {
       const { error } = await supabase.from("messages").insert({
@@ -190,6 +223,7 @@ const ChatRoom = () => {
         nickname: currentUser.nickname,
         text: cleanText,
         reply_to: optimisticMessage.reply_to,
+        mentions: mentions.length > 0 ? mentions : [],
       });
       if (error) throw error;
     } catch (error) {
@@ -228,8 +262,26 @@ const ChatRoom = () => {
     : messages;
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setMessageText(e.target.value);
-    
+    const value = e.target.value;
+    setMessageText(value);
+
+    // Detect @mention
+    const cursorPos = e.target.selectionStart || value.length;
+    const textBeforeCursor = value.slice(0, cursorPos);
+    const atMatch = textBeforeCursor.match(/@(\w*)$/);
+    if (atMatch) {
+      setMentionQuery(atMatch[1]);
+    } else {
+      setMentionQuery(null);
+    }
+  };
+
+  const handleMentionSelect = (nickname: string) => {
+    const cursorPos = messageText.length;
+    const textBeforeCursor = messageText.slice(0, cursorPos);
+    const newText = textBeforeCursor.replace(/@(\w*)$/, `@${nickname} `) + messageText.slice(cursorPos);
+    setMessageText(newText);
+    setMentionQuery(null);
   };
 
   const handleAcceptGuidelines = () => {
@@ -239,10 +291,10 @@ const ChatRoom = () => {
 
   return (
     <div className="flex flex-col h-screen bg-chat-background">
-      {/* Community Guidelines Interstitial */}
       {!guidelinesAccepted && <CommunityGuidelines onAccept={handleAcceptGuidelines} />}
+
       {/* Header */}
-      <header className="border-b bg-card p-4 flex items-center justify-between shadow-sm">
+      <header className={cn("border-b p-4 flex items-center justify-between shadow-sm", roomTheme.headerBg)}>
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => navigate("/rooms")}>
             <ArrowLeft className="h-5 w-5" />
@@ -250,7 +302,7 @@ const ChatRoom = () => {
           <div className="flex items-center gap-2">
             <span className="text-2xl">{room?.emoji}</span>
             <div>
-              <h1 className="font-semibold">{room?.name}</h1>
+              <h1 className={cn("font-semibold", roomTheme.accent)}>{room?.name}</h1>
               <p className="text-xs text-muted-foreground">
                 <span className="flex items-center gap-1">
                   <span className="relative flex h-1.5 w-1.5">
@@ -276,6 +328,11 @@ const ChatRoom = () => {
           <ThemeToggle />
         </div>
       </header>
+
+      {/* Pinned Announcement */}
+      {room?.pinned_message && (
+        <PinnedAnnouncement message={room.pinned_message} className={roomTheme.accentMuted} />
+      )}
 
       {/* Search Bar */}
       {showSearch && (
@@ -340,7 +397,6 @@ const ChatRoom = () => {
         </div>
       </ScrollArea>
 
-
       {/* Reply Preview */}
       {replyTo && (
         <div className="border-t bg-muted/30 p-3 max-w-4xl mx-auto w-full">
@@ -358,13 +414,22 @@ const ChatRoom = () => {
       )}
 
       {/* Input */}
-      <div className="border-t p-4 bg-card">
+      <div className="border-t p-4 bg-card relative">
+        <MentionSuggest
+          suggestions={mentionSuggestions}
+          onSelect={handleMentionSelect}
+          visible={mentionQuery !== null}
+        />
         <div className="flex gap-2 max-w-4xl mx-auto">
           <Input
-            placeholder="Type a message..."
+            placeholder="Type a message... (use @ to mention)"
             value={messageText}
             onChange={handleInputChange}
-            onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSendMessage()}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && mentionQuery === null) {
+                handleSendMessage();
+              }
+            }}
             disabled={isLoading}
             className="flex-1"
           />
