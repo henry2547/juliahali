@@ -30,6 +30,14 @@ interface MessageBubbleProps {
 }
 
 const BLUR_THRESHOLD = 2;
+const WORDS_PER_MINUTE = 200;
+
+const getReadTime = (text: string): string | null => {
+  const words = text.trim().split(/\s+/).length;
+  if (words < 40) return null;
+  const mins = Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
+  return `${mins} min read`;
+};
 
 const renderMessageText = (text: string) => {
   const parts = text.split(/(@\w+)/g);
@@ -41,6 +49,24 @@ const renderMessageText = (text: string) => {
     )
   );
 };
+
+const BubbleTail = ({ isOwn }: { isOwn: boolean }) => (
+  <svg
+    width="8"
+    height="13"
+    viewBox="0 0 8 13"
+    className={cn(
+      "absolute bottom-0",
+      isOwn ? "-right-[7px]" : "-left-[7px]",
+      isOwn ? "scale-x-[-1]" : ""
+    )}
+  >
+    <path
+      d="M0 0 C0 0, 0 13, 8 13 L0 13 Z"
+      className={isOwn ? "fill-chat-bubble-sent" : "fill-chat-bubble-received"}
+    />
+  </svg>
+);
 
 export const MessageBubble = ({ 
   message, 
