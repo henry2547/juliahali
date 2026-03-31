@@ -174,7 +174,7 @@ export const MessageBubble = ({
           ref={bubbleRef}
           className={cn(
             "max-w-[85%] rounded-lg shadow-sm transition-all relative cursor-pointer inline-block group",
-            isOwn ? "rounded-br-sm rounded-tr-lg" : "rounded-bl-sm rounded-tl-lg"
+            isOwn ? "rounded-br-none rounded-tr-lg" : "rounded-bl-none rounded-tl-lg"
           )}
           style={{
             transform: `translateX(${swipeOffset}px)`,
