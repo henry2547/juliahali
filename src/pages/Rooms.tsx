@@ -166,6 +166,7 @@ const Rooms = () => {
         currentUser={currentUser}
         onUserUpdate={setCurrentUser}
       />
+      <HelpDialog open={showHelp} onOpenChange={setShowHelp} />
     </div>
   );
 };
