@@ -457,6 +457,7 @@ const ChatRoom = () => {
           </Button>
         </div>
       </div>
+      <HelpDialog open={showHelp} onOpenChange={setShowHelp} />
     </div>
   );
 };
