@@ -100,6 +100,9 @@ const Rooms = () => {
             )}
           </div>
           <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" onClick={() => setShowHelp(true)} title="Help & Guide">
+              <HelpCircle className="h-5 w-5" />
+            </Button>
             <PanicButton />
             <ThemeToggle />
             <Button variant="ghost" size="icon" onClick={() => setShowSettings(true)}>
