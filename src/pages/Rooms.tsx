@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Settings, Users } from "lucide-react";
+import { Settings, Users, HelpCircle } from "lucide-react";
 import { PanicButton } from "@/components/PanicButton";
+import { HelpDialog } from "@/components/HelpDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { SettingsDialog } from "@/components/SettingsDialog";
@@ -33,6 +34,7 @@ const Rooms = () => {
   const [rooms, setRooms] = useState<RoomWithStats[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const navigate = useNavigate();
   const { activeUsers } = useActiveUsers();
   const { mentionRooms, markRoomSeen } = useMentionBadges(currentUser?.nickname);
@@ -98,6 +100,9 @@ const Rooms = () => {
             )}
           </div>
           <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" onClick={() => setShowHelp(true)} title="Help & Guide">
+              <HelpCircle className="h-5 w-5" />
+            </Button>
             <PanicButton />
             <ThemeToggle />
             <Button variant="ghost" size="icon" onClick={() => setShowSettings(true)}>
@@ -161,6 +166,7 @@ const Rooms = () => {
         currentUser={currentUser}
         onUserUpdate={setCurrentUser}
       />
+      <HelpDialog open={showHelp} onOpenChange={setShowHelp} />
     </div>
   );
 };

@@ -3,9 +3,10 @@ import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ArrowLeft, Send, Reply, Bell, Users, Search, X } from "lucide-react";
+import { ArrowLeft, Send, Reply, Bell, Users, Search, X, HelpCircle } from "lucide-react";
 import { PanicButton } from "@/components/PanicButton";
 import { ChatSkeleton } from "@/components/ChatSkeleton";
+import { HelpDialog } from "@/components/HelpDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { MessageBubble } from "@/components/MessageBubble";
@@ -60,6 +61,7 @@ const ChatRoom = () => {
   const { permission, requestPermission, sendNotification } = useNotifications();
   const { activeUsers } = useRoomActiveUsers(roomId);
   const [showActiveUsers, setShowActiveUsers] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [guidelinesAccepted, setGuidelinesAccepted] = useState(() => {
     return localStorage.getItem("julia-hali-guidelines-accepted") === "true";
   });
@@ -330,6 +332,9 @@ const ChatRoom = () => {
             <Bell className="h-5 w-5" />
           </Button>
           <PanicButton />
+          <Button variant="ghost" size="icon" onClick={() => setShowHelp(true)} title="Help & Guide">
+            <HelpCircle className="h-5 w-5" />
+          </Button>
           <ThemeToggle />
         </div>
       </header>
@@ -452,6 +457,7 @@ const ChatRoom = () => {
           </Button>
         </div>
       </div>
+      <HelpDialog open={showHelp} onOpenChange={setShowHelp} />
     </div>
   );
 };
