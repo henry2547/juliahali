@@ -50,6 +50,7 @@ const ChatRoom = () => {
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [messageText, setMessageText] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [messagesLoaded, setMessagesLoaded] = useState(false);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [showSearch, setShowSearch] = useState(false);
