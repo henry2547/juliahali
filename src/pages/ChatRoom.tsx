@@ -147,8 +147,9 @@ const ChatRoom = () => {
       .eq("room_id", roomId)
       .order("created_at", { ascending: true });
 
-    if (error) { console.error("Error loading messages:", error); return; }
+    if (error) { console.error("Error loading messages:", error); setMessagesLoaded(true); return; }
     setMessages(data || []);
+    setMessagesLoaded(true);
   };
 
   const subscribeToMessages = () => {
