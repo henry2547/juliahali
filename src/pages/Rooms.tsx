@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Settings, Users } from "lucide-react";
+import { PanicButton } from "@/components/PanicButton";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { SettingsDialog } from "@/components/SettingsDialog";
@@ -97,6 +98,7 @@ const Rooms = () => {
             )}
           </div>
           <div className="flex items-center gap-2">
+            <PanicButton />
             <ThemeToggle />
             <Button variant="ghost" size="icon" onClick={() => setShowSettings(true)}>
               <Settings className="h-5 w-5" />

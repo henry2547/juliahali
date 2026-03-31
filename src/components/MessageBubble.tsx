@@ -30,6 +30,14 @@ interface MessageBubbleProps {
 }
 
 const BLUR_THRESHOLD = 2;
+const WORDS_PER_MINUTE = 200;
+
+const getReadTime = (text: string): string | null => {
+  const words = text.trim().split(/\s+/).length;
+  if (words < 40) return null;
+  const mins = Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
+  return `${mins} min read`;
+};
 
 const renderMessageText = (text: string) => {
   const parts = text.split(/(@\w+)/g);
@@ -41,6 +49,24 @@ const renderMessageText = (text: string) => {
     )
   );
 };
+
+const BubbleTail = ({ isOwn }: { isOwn: boolean }) => (
+  <svg
+    width="8"
+    height="13"
+    viewBox="0 0 8 13"
+    className={cn(
+      "absolute bottom-0",
+      isOwn ? "-right-[7px]" : "-left-[7px]",
+      isOwn ? "scale-x-[-1]" : ""
+    )}
+  >
+    <path
+      d="M0 0 C0 0, 0 13, 8 13 L0 13 Z"
+      className={isOwn ? "fill-chat-bubble-sent" : "fill-chat-bubble-received"}
+    />
+  </svg>
+);
 
 export const MessageBubble = ({ 
   message, 
@@ -148,7 +174,7 @@ export const MessageBubble = ({
           ref={bubbleRef}
           className={cn(
             "max-w-[85%] rounded-lg shadow-sm transition-all relative cursor-pointer inline-block group",
-            isOwn ? "rounded-br-sm rounded-tr-lg" : "rounded-bl-sm rounded-tl-lg"
+            isOwn ? "rounded-br-none rounded-tr-lg" : "rounded-bl-none rounded-tl-lg"
           )}
           style={{
             transform: `translateX(${swipeOffset}px)`,
@@ -163,12 +189,15 @@ export const MessageBubble = ({
             setShowReactionPicker(true);
           }}
         >
+          {/* SVG Bubble Tail */}
+          <BubbleTail isOwn={isOwn} />
+
           <div
             className={cn(
               "px-3 py-2 rounded-lg relative",
               isOwn
-                ? "bg-chat-bubble-sent text-chat-bubble-sent-foreground"
-                : "bg-chat-bubble-received text-chat-bubble-received-foreground",
+                ? "bg-chat-bubble-sent text-chat-bubble-sent-foreground rounded-br-none"
+                : "bg-chat-bubble-received text-chat-bubble-received-foreground rounded-bl-none",
               isBlurred && "select-none"
             )}
           >
@@ -195,6 +224,13 @@ export const MessageBubble = ({
               <div className="bg-chat-bubble-reply/50 border-l-4 border-primary/40 rounded p-2 mb-2 text-xs">
                 <div className="font-semibold text-primary">{replyToMessage.nickname}</div>
                 <div className="opacity-70 truncate">{replyToMessage.text}</div>
+              </div>
+            )}
+
+            {/* Read-time indicator for long messages */}
+            {getReadTime(message.text) && (
+              <div className="text-[10px] text-muted-foreground opacity-60 mb-1 italic">
+                {getReadTime(message.text)}
               </div>
             )}
             

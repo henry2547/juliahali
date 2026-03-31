@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ArrowLeft, Send, Reply, Bell, Users, Search, X } from "lucide-react";
+import { PanicButton } from "@/components/PanicButton";
+import { ChatSkeleton } from "@/components/ChatSkeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { MessageBubble } from "@/components/MessageBubble";
@@ -48,6 +50,7 @@ const ChatRoom = () => {
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [messageText, setMessageText] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [messagesLoaded, setMessagesLoaded] = useState(false);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [showSearch, setShowSearch] = useState(false);
@@ -144,8 +147,9 @@ const ChatRoom = () => {
       .eq("room_id", roomId)
       .order("created_at", { ascending: true });
 
-    if (error) { console.error("Error loading messages:", error); return; }
+    if (error) { console.error("Error loading messages:", error); setMessagesLoaded(true); return; }
     setMessages(data || []);
+    setMessagesLoaded(true);
   };
 
   const subscribeToMessages = () => {
@@ -325,6 +329,7 @@ const ChatRoom = () => {
           <Button variant="ghost" size="icon" onClick={toggleNotifications} className={permission === "granted" ? "text-primary" : ""} title="Enable notifications">
             <Bell className="h-5 w-5" />
           </Button>
+          <PanicButton />
           <ThemeToggle />
         </div>
       </header>
@@ -371,30 +376,34 @@ const ChatRoom = () => {
 
       {/* Messages */}
       <ScrollArea className="flex-1 px-4">
-        <div className="py-4 max-w-4xl mx-auto space-y-1">
-          {filteredMessages.map((message, index) => {
-            const prevMessage = index > 0 ? filteredMessages[index - 1] : null;
-            const showDateSeparator = shouldShowDateSeparator(
-              new Date(message.created_at),
-              prevMessage ? new Date(prevMessage.created_at) : null
-            );
+        {!messagesLoaded ? (
+          <ChatSkeleton />
+        ) : (
+          <div className="py-4 max-w-4xl mx-auto space-y-1">
+            {filteredMessages.map((message, index) => {
+              const prevMessage = index > 0 ? filteredMessages[index - 1] : null;
+              const showDateSeparator = shouldShowDateSeparator(
+                new Date(message.created_at),
+                prevMessage ? new Date(prevMessage.created_at) : null
+              );
 
-            return (
-              <div key={message.id}>
-                {showDateSeparator && <DateSeparator date={formatMessageDate(new Date(message.created_at))} />}
-                <MessageBubble
-                  message={message}
-                  isOwn={message.user_id === currentUser?.id}
-                  onReply={() => setReplyTo(message)}
-                  onDelete={handleDeleteMessage}
-                  currentUserId={currentUser?.id || ""}
-                  replyToMessage={getReplyToMessage(message.reply_to)}
-                />
-              </div>
-            );
-          })}
-          <div ref={scrollRef} />
-        </div>
+              return (
+                <div key={message.id}>
+                  {showDateSeparator && <DateSeparator date={formatMessageDate(new Date(message.created_at))} />}
+                  <MessageBubble
+                    message={message}
+                    isOwn={message.user_id === currentUser?.id}
+                    onReply={() => setReplyTo(message)}
+                    onDelete={handleDeleteMessage}
+                    currentUserId={currentUser?.id || ""}
+                    replyToMessage={getReplyToMessage(message.reply_to)}
+                  />
+                </div>
+              );
+            })}
+            <div ref={scrollRef} />
+          </div>
+        )}
       </ScrollArea>
 
       {/* Reply Preview */}
