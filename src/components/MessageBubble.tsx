@@ -189,12 +189,15 @@ export const MessageBubble = ({
             setShowReactionPicker(true);
           }}
         >
+          {/* SVG Bubble Tail */}
+          <BubbleTail isOwn={isOwn} />
+
           <div
             className={cn(
               "px-3 py-2 rounded-lg relative",
               isOwn
-                ? "bg-chat-bubble-sent text-chat-bubble-sent-foreground"
-                : "bg-chat-bubble-received text-chat-bubble-received-foreground",
+                ? "bg-chat-bubble-sent text-chat-bubble-sent-foreground rounded-br-none"
+                : "bg-chat-bubble-received text-chat-bubble-received-foreground rounded-bl-none",
               isBlurred && "select-none"
             )}
           >
@@ -221,6 +224,13 @@ export const MessageBubble = ({
               <div className="bg-chat-bubble-reply/50 border-l-4 border-primary/40 rounded p-2 mb-2 text-xs">
                 <div className="font-semibold text-primary">{replyToMessage.nickname}</div>
                 <div className="opacity-70 truncate">{replyToMessage.text}</div>
+              </div>
+            )}
+
+            {/* Read-time indicator for long messages */}
+            {getReadTime(message.text) && (
+              <div className="text-[10px] text-muted-foreground opacity-60 mb-1 italic">
+                {getReadTime(message.text)}
               </div>
             )}
             
