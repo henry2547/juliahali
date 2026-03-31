@@ -34,6 +34,7 @@ const Rooms = () => {
   const [rooms, setRooms] = useState<RoomWithStats[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const navigate = useNavigate();
   const { activeUsers } = useActiveUsers();
   const { mentionRooms, markRoomSeen } = useMentionBadges(currentUser?.nickname);
