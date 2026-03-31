@@ -329,6 +329,7 @@ const ChatRoom = () => {
           <Button variant="ghost" size="icon" onClick={toggleNotifications} className={permission === "granted" ? "text-primary" : ""} title="Enable notifications">
             <Bell className="h-5 w-5" />
           </Button>
+          <PanicButton />
           <ThemeToggle />
         </div>
       </header>
