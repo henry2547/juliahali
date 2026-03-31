@@ -376,30 +376,34 @@ const ChatRoom = () => {
 
       {/* Messages */}
       <ScrollArea className="flex-1 px-4">
-        <div className="py-4 max-w-4xl mx-auto space-y-1">
-          {filteredMessages.map((message, index) => {
-            const prevMessage = index > 0 ? filteredMessages[index - 1] : null;
-            const showDateSeparator = shouldShowDateSeparator(
-              new Date(message.created_at),
-              prevMessage ? new Date(prevMessage.created_at) : null
-            );
+        {!messagesLoaded ? (
+          <ChatSkeleton />
+        ) : (
+          <div className="py-4 max-w-4xl mx-auto space-y-1">
+            {filteredMessages.map((message, index) => {
+              const prevMessage = index > 0 ? filteredMessages[index - 1] : null;
+              const showDateSeparator = shouldShowDateSeparator(
+                new Date(message.created_at),
+                prevMessage ? new Date(prevMessage.created_at) : null
+              );
 
-            return (
-              <div key={message.id}>
-                {showDateSeparator && <DateSeparator date={formatMessageDate(new Date(message.created_at))} />}
-                <MessageBubble
-                  message={message}
-                  isOwn={message.user_id === currentUser?.id}
-                  onReply={() => setReplyTo(message)}
-                  onDelete={handleDeleteMessage}
-                  currentUserId={currentUser?.id || ""}
-                  replyToMessage={getReplyToMessage(message.reply_to)}
-                />
-              </div>
-            );
-          })}
-          <div ref={scrollRef} />
-        </div>
+              return (
+                <div key={message.id}>
+                  {showDateSeparator && <DateSeparator date={formatMessageDate(new Date(message.created_at))} />}
+                  <MessageBubble
+                    message={message}
+                    isOwn={message.user_id === currentUser?.id}
+                    onReply={() => setReplyTo(message)}
+                    onDelete={handleDeleteMessage}
+                    currentUserId={currentUser?.id || ""}
+                    replyToMessage={getReplyToMessage(message.reply_to)}
+                  />
+                </div>
+              );
+            })}
+            <div ref={scrollRef} />
+          </div>
+        )}
       </ScrollArea>
 
       {/* Reply Preview */}
