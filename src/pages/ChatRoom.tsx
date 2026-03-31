@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ArrowLeft, Send, Reply, Bell, Users, Search, X } from "lucide-react";
+import { PanicButton } from "@/components/PanicButton";
+import { ChatSkeleton } from "@/components/ChatSkeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { MessageBubble } from "@/components/MessageBubble";

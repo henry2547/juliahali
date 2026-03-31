@@ -128,3 +128,11 @@ All colors MUST be HSL.
 .animate-fade-in {
   animation: fade-in 0.2s ease-out;
 }
+
+.fill-chat-bubble-sent {
+  fill: hsl(var(--chat-bubble-sent));
+}
+
+.fill-chat-bubble-received {
+  fill: hsl(var(--chat-bubble-received));
+}
