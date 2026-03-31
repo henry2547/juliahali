@@ -332,6 +332,9 @@ const ChatRoom = () => {
             <Bell className="h-5 w-5" />
           </Button>
           <PanicButton />
+          <Button variant="ghost" size="icon" onClick={() => setShowHelp(true)} title="Help & Guide">
+            <HelpCircle className="h-5 w-5" />
+          </Button>
           <ThemeToggle />
         </div>
       </header>
