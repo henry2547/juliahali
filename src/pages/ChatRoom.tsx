@@ -3,7 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ArrowLeft, Send, Reply, Bell, Users, Search, X, HelpCircle } from "lucide-react";
+import { ArrowLeft, Send, Reply, Bell, Users, Search, X, HelpCircle, MessageSquareDashed } from "lucide-react";
 import { PanicButton } from "@/components/PanicButton";
 import { ChatSkeleton } from "@/components/ChatSkeleton";
 import { HelpDialog } from "@/components/HelpDialog";
