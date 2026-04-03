@@ -65,6 +65,7 @@ const ChatRoom = () => {
   const { activeUsers } = useRoomActiveUsers(roomId);
   const [showActiveUsers, setShowActiveUsers] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const whisper = useWhisper(currentUser?.id, currentUser?.nickname);
   const [guidelinesAccepted, setGuidelinesAccepted] = useState(() => {
     return localStorage.getItem("julia-hali-guidelines-accepted") === "true";
   });
