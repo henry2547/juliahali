@@ -414,6 +414,7 @@ const ChatRoom = () => {
                     onDelete={handleDeleteMessage}
                     currentUserId={currentUser?.id || ""}
                     replyToMessage={getReplyToMessage(message.reply_to)}
+                    onWhisperRequest={whisper.sendRequest}
                   />
                 </div>
               );
