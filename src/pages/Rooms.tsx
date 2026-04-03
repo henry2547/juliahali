@@ -168,6 +168,7 @@ const Rooms = () => {
         onUserUpdate={setCurrentUser}
       />
       <HelpDialog open={showHelp} onOpenChange={setShowHelp} />
+      <DailyAffirmation />
     </div>
   );
 };
