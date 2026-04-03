@@ -27,6 +27,7 @@ interface MessageBubbleProps {
   onDelete: (messageId: string) => void;
   currentUserId: string;
   replyToMessage?: Message | null;
+  onWhisperRequest?: (userId: string, nickname: string) => void;
 }
 
 const BLUR_THRESHOLD = 2;
