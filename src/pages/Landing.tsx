@@ -29,7 +29,69 @@ const Landing = () => {
     setIsLoading(true);
 
     try {
-      // Check if nickname is available
+      // Check if there's already an active session
+      const { data: { user: existingUser } } = await supabase.auth.getUser();
+
+      if (existingUser) {
+        // Returning user — check if they have a profile with this nickname
+        const { data: existingProfile } = await supabase
+          .from("users")
+          .select("*")
+          .eq("auth_uid", existingUser.id)
+          .single();
+
+        if (existingProfile) {
+          // Already has a profile, just go to rooms
+          toast.success("Welcome back!");
+          navigate("/rooms");
+          return;
+        }
+
+        // Has auth but no profile — check nickname availability and create profile
+        const { data: nicknameTaken } = await supabase
+          .from("active_nicknames")
+          .select("*")
+          .eq("nickname", nickname.trim())
+          .single();
+
+        if (nicknameTaken) {
+          // Check if the nickname belongs to this user
+          const { data: ownUser } = await supabase
+            .from("users")
+            .select("id")
+            .eq("auth_uid", existingUser.id)
+            .single();
+
+          if (!ownUser || nicknameTaken.user_id !== ownUser?.id) {
+            toast.error("This nickname is already taken. Please choose another.");
+            setIsLoading(false);
+            return;
+          }
+        }
+
+        // Create user profile for existing auth
+        const { data: userData, error: userError } = await supabase
+          .from("users")
+          .insert({
+            auth_uid: existingUser.id,
+            nickname: nickname.trim(),
+          })
+          .select()
+          .single();
+
+        if (userError) throw userError;
+
+        await supabase.from("active_nicknames").insert({
+          nickname: nickname.trim(),
+          user_id: userData.id,
+        });
+
+        toast.success("Welcome to Julia Hali!");
+        navigate("/rooms");
+        return;
+      }
+
+      // New user — check nickname availability
       const { data: existingNickname } = await supabase
         .from("active_nicknames")
         .select("*")
@@ -44,7 +106,6 @@ const Landing = () => {
 
       // Sign in anonymously
       const { data: authData, error: authError } = await supabase.auth.signInAnonymously();
-      
       if (authError) throw authError;
 
       const authUid = authData.user?.id;
@@ -63,14 +124,10 @@ const Landing = () => {
       if (userError) throw userError;
 
       // Lock the nickname
-      const { error: nicknameError } = await supabase
-        .from("active_nicknames")
-        .insert({
-          nickname: nickname.trim(),
-          user_id: userData.id,
-        });
-
-      if (nicknameError) throw nicknameError;
+      await supabase.from("active_nicknames").insert({
+        nickname: nickname.trim(),
+        user_id: userData.id,
+      });
 
       toast.success("Welcome to Julia Hali!");
       navigate("/rooms");
@@ -87,33 +144,33 @@ const Landing = () => {
       <Card className="w-full max-w-md shadow-xl">
         <CardHeader className="text-center space-y-2">
           <div className="flex justify-center mb-4">
-            <MessageCircle className="h-16 w-16 text-primary" />
+            <MessageCircle className="h-12 w-12 sm:h-16 sm:w-16 text-primary" />
           </div>
-          <CardTitle className="text-3xl font-bold">Julia Hali</CardTitle>
-          <CardDescription className="text-base">
+          <CardTitle className="text-2xl sm:text-3xl font-bold">Julia Hali</CardTitle>
+          <CardDescription className="text-sm sm:text-base">
             Anonymous, safe, and supportive conversations
           </CardDescription>
         </CardHeader>
         
-        <CardContent className="space-y-6">
+        <CardContent className="space-y-4 sm:space-y-6">
           {!showGuidelines ? (
             <>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex flex-col items-center text-center p-4 rounded-lg bg-muted/50">
-                  <Shield className="h-6 w-6 text-primary mb-2" />
-                  <p className="text-sm font-medium">Anonymous</p>
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                <div className="flex flex-col items-center text-center p-3 sm:p-4 rounded-lg bg-muted/50">
+                  <Shield className="h-5 w-5 sm:h-6 sm:w-6 text-primary mb-1 sm:mb-2" />
+                  <p className="text-xs sm:text-sm font-medium">Anonymous</p>
                 </div>
-                <div className="flex flex-col items-center text-center p-4 rounded-lg bg-muted/50">
-                  <Clock className="h-6 w-6 text-primary mb-2" />
-                  <p className="text-sm font-medium">3-Day Chats</p>
+                <div className="flex flex-col items-center text-center p-3 sm:p-4 rounded-lg bg-muted/50">
+                  <Clock className="h-5 w-5 sm:h-6 sm:w-6 text-primary mb-1 sm:mb-2" />
+                  <p className="text-xs sm:text-sm font-medium">3-Day Chats</p>
                 </div>
-                <div className="flex flex-col items-center text-center p-4 rounded-lg bg-muted/50">
-                  <Users className="h-6 w-6 text-primary mb-2" />
-                  <p className="text-sm font-medium">Community</p>
+                <div className="flex flex-col items-center text-center p-3 sm:p-4 rounded-lg bg-muted/50">
+                  <Users className="h-5 w-5 sm:h-6 sm:w-6 text-primary mb-1 sm:mb-2" />
+                  <p className="text-xs sm:text-sm font-medium">Community</p>
                 </div>
-                <div className="flex flex-col items-center text-center p-4 rounded-lg bg-muted/50">
-                  <MessageCircle className="h-6 w-6 text-primary mb-2" />
-                  <p className="text-sm font-medium">Real-time</p>
+                <div className="flex flex-col items-center text-center p-3 sm:p-4 rounded-lg bg-muted/50">
+                  <MessageCircle className="h-5 w-5 sm:h-6 sm:w-6 text-primary mb-1 sm:mb-2" />
+                  <p className="text-xs sm:text-sm font-medium">Real-time</p>
                 </div>
               </div>
 
@@ -134,7 +191,7 @@ const Landing = () => {
               </div>
 
               <Alert>
-                <AlertDescription className="text-sm">
+                <AlertDescription className="text-xs sm:text-sm">
                   By joining, you agree to our{" "}
                   <button
                     onClick={() => setShowGuidelines(true)}
@@ -146,7 +203,7 @@ const Landing = () => {
               </Alert>
             </>
           ) : (
-            <div className="space-y-4 max-h-96 overflow-y-auto">
+            <div className="space-y-4 max-h-80 sm:max-h-96 overflow-y-auto">
               <h3 className="font-semibold text-lg">Community Guidelines</h3>
               <div className="space-y-3 text-sm">
                 <div>

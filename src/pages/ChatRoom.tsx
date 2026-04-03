@@ -3,8 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ArrowLeft, Send, Reply, Bell, Users, Search, X, HelpCircle, MessageSquareDashed } from "lucide-react";
-import { PanicButton } from "@/components/PanicButton";
+import { ArrowLeft, Send, Reply, X } from "lucide-react";
 import { ChatSkeleton } from "@/components/ChatSkeleton";
 import { HelpDialog } from "@/components/HelpDialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,13 +17,12 @@ import { formatMessageDate, shouldShowDateSeparator } from "@/utils/dateUtils";
 import { sanitizeMessage, containsProfanity } from "@/utils/profanityFilter";
 import { getRoomTheme } from "@/utils/roomThemes";
 import { RealtimeChannel } from "@supabase/supabase-js";
-import { ThemeToggle } from "@/components/ThemeToggle";
-import { useNotifications } from "@/hooks/useNotifications";
 import { useRoomActiveUsers } from "@/hooks/useActiveUsers";
 import { useWhisper } from "@/hooks/useWhisper";
-import { WhisperInbox } from "@/components/WhisperInbox";
 import { WhisperChat } from "@/components/WhisperChat";
+import { ChatHeaderMenu } from "@/components/ChatHeaderMenu";
 import { cn } from "@/lib/utils";
+import { Search } from "lucide-react";
 
 interface Message {
   id: string;
@@ -61,7 +59,6 @@ const ChatRoom = () => {
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const channelRef = useRef<RealtimeChannel | null>(null);
-  const { permission, requestPermission, sendNotification } = useNotifications();
   const { activeUsers } = useRoomActiveUsers(roomId);
   const [showActiveUsers, setShowActiveUsers] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
@@ -72,7 +69,6 @@ const ChatRoom = () => {
 
   const roomTheme = useMemo(() => getRoomTheme(room?.theme), [room?.theme]);
 
-  // Unique nicknames from active users for @mention
   const mentionSuggestions = useMemo(() => {
     if (mentionQuery === null) return [];
     const q = mentionQuery.toLowerCase();
@@ -99,7 +95,6 @@ const ChatRoom = () => {
     scrollToBottom();
   }, [messages]);
 
-  // Keyboard shortcuts
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape" && replyTo) {
@@ -111,9 +106,7 @@ const ChatRoom = () => {
   }, [replyTo]);
 
   const scrollToBottom = () => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollIntoView({ behavior: "smooth" });
-    }
+    scrollRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
   const checkAuth = async () => {
@@ -164,12 +157,6 @@ const ChatRoom = () => {
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `room_id=eq.${roomId}` },
         (payload) => {
           const newMessage = payload.new as Message;
-          if (newMessage.user_id !== currentUser?.id && permission === "granted") {
-            sendNotification(`${newMessage.nickname} in ${room?.name}`, {
-              body: newMessage.text,
-              tag: `message-${newMessage.id}`,
-            });
-          }
           setMessages((prev) => {
             const hasTemp = prev.some((msg) => msg.id.startsWith("temp-"));
             if (hasTemp) {
@@ -204,7 +191,6 @@ const ChatRoom = () => {
       toast.warning("Your message was filtered for inappropriate language.");
     }
 
-    // Extract mentions
     const mentionMatches = cleanText.match(/@(\w+)/g);
     const mentions = mentionMatches ? mentionMatches.map((m) => m.slice(1)) : [];
 
@@ -256,12 +242,6 @@ const ChatRoom = () => {
     }
   };
 
-  const toggleNotifications = async () => {
-    if (permission === "granted") toast.info("Notifications are already enabled");
-    else if (permission === "denied") toast.error("Please enable notifications in your browser settings");
-    else await requestPermission();
-  };
-
   const getReplyToMessage = (replyToId: string | null) => {
     if (!replyToId) return null;
     return messages.find((m) => m.id === replyToId) || null;
@@ -275,7 +255,6 @@ const ChatRoom = () => {
     const value = e.target.value;
     setMessageText(value);
 
-    // Detect @mention
     const cursorPos = e.target.selectionStart || value.length;
     const textBeforeCursor = value.slice(0, cursorPos);
     const atMatch = textBeforeCursor.match(/@(\w*)$/);
@@ -304,16 +283,16 @@ const ChatRoom = () => {
       {!guidelinesAccepted && <CommunityGuidelines onAccept={handleAcceptGuidelines} />}
 
       {/* Header */}
-      <header className={cn("border-b p-4 flex items-center justify-between shadow-sm", roomTheme.headerBg)}>
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/rooms")}>
+      <header className={cn("border-b px-2 sm:px-4 py-2 sm:py-3 flex items-center justify-between shadow-sm", roomTheme.headerBg)}>
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+          <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" onClick={() => navigate("/rooms")}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <div className="flex items-center gap-2">
-            <span className="text-2xl">{room?.emoji}</span>
-            <div>
-              <h1 className={cn("font-semibold", roomTheme.accent)}>{room?.name}</h1>
-              <p className="text-xs text-muted-foreground">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-xl sm:text-2xl flex-shrink-0">{room?.emoji}</span>
+            <div className="min-w-0">
+              <h1 className={cn("font-semibold text-sm sm:text-base truncate", roomTheme.accent)}>{room?.name}</h1>
+              <p className="text-[10px] sm:text-xs text-muted-foreground">
                 <span className="flex items-center gap-1">
                   <span className="relative flex h-1.5 w-1.5">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
@@ -325,30 +304,21 @@ const ChatRoom = () => {
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" onClick={() => setShowSearch(!showSearch)} title="Search messages">
-            <Search className="h-5 w-5" />
-          </Button>
-          <Button variant="ghost" size="icon" onClick={() => setShowActiveUsers(!showActiveUsers)} title="Active users">
-            <Users className="h-5 w-5" />
-          </Button>
-          <Button variant="ghost" size="icon" onClick={toggleNotifications} className={permission === "granted" ? "text-primary" : ""} title="Enable notifications">
-            <Bell className="h-5 w-5" />
-          </Button>
-          <WhisperInbox
-            pendingRequests={whisper.pendingRequests}
-            acceptedChats={whisper.acceptedChats}
-            currentUserId={currentUser?.id || ""}
-            onAccept={whisper.acceptRequest}
-            onReject={whisper.rejectRequest}
-            onOpenChat={whisper.openChat}
-          />
-          <PanicButton />
-          <Button variant="ghost" size="icon" onClick={() => setShowHelp(true)} title="Help & Guide">
-            <HelpCircle className="h-5 w-5" />
-          </Button>
-          <ThemeToggle />
-        </div>
+        <ChatHeaderMenu
+          onShowHelp={() => setShowHelp(true)}
+          onToggleSearch={() => setShowSearch(!showSearch)}
+          onToggleUsers={() => setShowActiveUsers(!showActiveUsers)}
+          showSearch={showSearch}
+          showActiveUsers={showActiveUsers}
+          whisperProps={{
+            pendingRequests: whisper.pendingRequests,
+            acceptedChats: whisper.acceptedChats,
+            currentUserId: currentUser?.id || "",
+            onAccept: whisper.acceptRequest,
+            onReject: whisper.rejectRequest,
+            onOpenChat: whisper.openChat,
+          }}
+        />
       </header>
 
       {/* Pinned Announcement */}
@@ -358,7 +328,7 @@ const ChatRoom = () => {
 
       {/* Search Bar */}
       {showSearch && (
-        <div className="border-b bg-card px-4 py-2 flex items-center gap-2">
+        <div className="border-b bg-card px-3 sm:px-4 py-2 flex items-center gap-2">
           <Search className="h-4 w-4 text-muted-foreground flex-shrink-0" />
           <Input
             placeholder="Search messages..."
@@ -367,7 +337,7 @@ const ChatRoom = () => {
             className="h-8 text-sm"
             autoFocus
           />
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setShowSearch(false); setSearchQuery(""); }}>
+          <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" onClick={() => { setShowSearch(false); setSearchQuery(""); }}>
             <X className="h-4 w-4" />
           </Button>
         </div>
@@ -375,7 +345,7 @@ const ChatRoom = () => {
 
       {/* Active Users Panel */}
       {showActiveUsers && (
-        <div className="border-b bg-muted/30 px-4 py-3">
+        <div className="border-b bg-muted/30 px-3 sm:px-4 py-3">
           <div className="max-w-4xl mx-auto">
             <p className="text-xs font-semibold text-muted-foreground mb-2">Online ({activeUsers.length})</p>
             <div className="flex flex-wrap gap-2">
@@ -392,7 +362,7 @@ const ChatRoom = () => {
       )}
 
       {/* Messages */}
-      <ScrollArea className="flex-1 px-4">
+      <ScrollArea className="flex-1 px-2 sm:px-4">
         {!messagesLoaded ? (
           <ChatSkeleton />
         ) : (
@@ -426,12 +396,12 @@ const ChatRoom = () => {
 
       {/* Reply Preview */}
       {replyTo && (
-        <div className="border-t bg-muted/30 p-3 max-w-4xl mx-auto w-full">
+        <div className="border-t bg-muted/30 p-2 sm:p-3 max-w-4xl mx-auto w-full">
           <div className="flex justify-between items-start">
-            <div className="text-sm">
+            <div className="text-sm min-w-0 flex-1">
               <p className="font-medium text-primary flex items-center gap-2">
-                <Reply className="h-4 w-4" />
-                Replying to {replyTo.nickname}
+                <Reply className="h-4 w-4 flex-shrink-0" />
+                <span className="truncate">Replying to {replyTo.nickname}</span>
               </p>
               <p className="text-xs truncate text-muted-foreground">{replyTo.text}</p>
             </div>
@@ -441,7 +411,7 @@ const ChatRoom = () => {
       )}
 
       {/* Input */}
-      <div className="border-t p-4 bg-card relative">
+      <div className="border-t p-2 sm:p-4 bg-card relative">
         <MentionSuggest
           suggestions={mentionSuggestions}
           onSelect={handleMentionSelect}
@@ -458,13 +428,13 @@ const ChatRoom = () => {
               }
             }}
             disabled={isLoading}
-            className="flex-1"
+            className="flex-1 text-sm"
           />
           <Button
             size="icon"
             onClick={handleSendMessage}
             disabled={isLoading || !messageText.trim()}
-            className="bg-primary hover:bg-primary/90"
+            className="bg-primary hover:bg-primary/90 flex-shrink-0"
           >
             <Send className="h-4 w-4" />
           </Button>

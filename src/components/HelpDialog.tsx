@@ -21,15 +21,18 @@ import {
   SmilePlus,
   Flag,
   Search,
-  Bell,
   ShieldAlert,
   Moon,
   Flame,
   Pin,
   BookOpen,
   Clock,
+  MessageSquareDashed,
+  Heart,
+  Menu,
+  ArrowLeft,
+  Send,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 interface HelpDialogProps {
   open: boolean;
@@ -44,7 +47,7 @@ const helpSections = [
     items: [
       {
         q: "How does Julia Hali work?",
-        a: "Julia Hali is a fully anonymous chat platform. When you first visit, a random nickname is generated for you. You can join themed rooms, send messages, and connect with others — no email or account required.",
+        a: "Julia Hali is a fully anonymous chat platform. When you first visit, choose a nickname. You can join themed rooms, send messages, and connect with others — no email or account required.",
       },
       {
         q: "How long does my session last?",
@@ -52,13 +55,44 @@ const helpSections = [
       },
       {
         q: "Can I change my nickname?",
-        a: "Yes! Tap the ⚙️ Settings icon on the Rooms page, then enter a new nickname under the Account tab.",
+        a: "Yes! Open the ☰ menu on the Rooms page, then tap Settings to change your nickname.",
+      },
+      {
+        q: "Can I log back in?",
+        a: "Yes! If you return and your session is still active (within 3 days), you'll be logged back in automatically with your existing nickname.",
+      },
+    ],
+  },
+  {
+    id: "navigation",
+    title: "Navigating the App",
+    icon: Menu,
+    items: [
+      {
+        q: "How do I find the menu?",
+        a: "Look for the ☰ hamburger icon in the top-right corner. It contains Help, Settings, Theme toggle, and Quick Exit.",
+        icon: Menu,
+      },
+      {
+        q: "How do I go back to rooms?",
+        a: "Tap the ← arrow in the top-left corner of any chat room to return to the room list.",
+        icon: ArrowLeft,
+      },
+      {
+        q: "How do I search messages?",
+        a: "In a chat room, tap the 🔍 search icon next to the menu to filter messages by text or nickname.",
+        icon: Search,
+      },
+      {
+        q: "How do I send a message?",
+        a: "Type your message in the input box at the bottom and tap the send button or press Enter.",
+        icon: Send,
       },
     ],
   },
   {
     id: "messaging",
-    title: "Messaging",
+    title: "Messaging Features",
     icon: MessageSquare,
     items: [
       {
@@ -73,7 +107,7 @@ const helpSections = [
       },
       {
         q: "How do I mention someone?",
-        a: "Type @ followed by their nickname. A suggestion list will appear — tap a name to insert the mention. Mentions appear in blue.",
+        a: "Type @ followed by their nickname. A suggestion list will appear — tap a name to insert the mention. Mentions appear highlighted.",
         icon: AtSign,
       },
       {
@@ -81,16 +115,36 @@ const helpSections = [
         a: "Longer messages (40+ words) display a 'X min read' indicator so you know it's a longer post before diving in.",
         icon: Clock,
       },
+    ],
+  },
+  {
+    id: "whisper",
+    title: "Whisper (Private DMs)",
+    icon: MessageSquareDashed,
+    items: [
       {
-        q: "How do I search messages?",
-        a: "Tap the 🔍 Search icon in the chat header to filter messages by text or nickname.",
-        icon: Search,
+        q: "What are Whispers?",
+        a: "Whispers are ephemeral 1-on-1 private chats. Messages are never stored — they disappear the moment you close the chat window.",
+        icon: ShieldAlert,
+      },
+      {
+        q: "How do I start a Whisper?",
+        a: "Tap on any user's nickname in a chat room to send them a Whisper request. They must accept before you can chat.",
+      },
+      {
+        q: "How do I see my Whisper requests?",
+        a: "Tap the 💬 speech bubble icon with a dashed outline next to the search icon. You'll see pending requests and active chats.",
+        icon: MessageSquareDashed,
+      },
+      {
+        q: "Are Whispers really private?",
+        a: "Yes! Whispers use real-time broadcast only — nothing is saved to any database. When either person closes the chat, the messages are gone forever.",
       },
     ],
   },
   {
     id: "rooms",
-    title: "Rooms & Navigation",
+    title: "Rooms & Activity",
     icon: Users,
     items: [
       {
@@ -124,8 +178,8 @@ const helpSections = [
         a: "Messages with 2+ reports are automatically blurred. Other users must tap 'Flagged — tap to reveal' to see the content.",
       },
       {
-        q: "What is the Quick Exit (Panic Button)?",
-        a: "The 🛡️ shield icon in the header instantly redirects you to Google and clears your local session. Use it if you need to leave quickly and privately.",
+        q: "What is Quick Exit?",
+        a: "Found in the ☰ menu, Quick Exit instantly redirects you to Google and clears your local session. Use it if you need to leave quickly and privately.",
         icon: ShieldAlert,
       },
       {
@@ -137,16 +191,17 @@ const helpSections = [
   {
     id: "features",
     title: "More Features",
-    icon: Moon,
+    icon: Heart,
     items: [
       {
-        q: "Dark mode",
-        a: "Toggle between light and dark mode using the 🌙/☀️ icon in the header.",
+        q: "Dark / Light mode",
+        a: "Toggle between light and dark mode from the ☰ menu.",
+        icon: Moon,
       },
       {
-        q: "Notifications",
-        a: "Tap the 🔔 Bell icon in a chat room to enable browser notifications for new messages.",
-        icon: Bell,
+        q: "Daily Affirmations",
+        a: "A positive quote pops up once per day when you visit. Tap the ❤️ heart to save it locally for the session.",
+        icon: Heart,
       },
       {
         q: "Keyboard shortcuts",
@@ -159,15 +214,15 @@ const helpSections = [
 export const HelpDialog = ({ open, onOpenChange }: HelpDialogProps) => {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg max-h-[85vh] p-0">
-        <DialogHeader className="px-6 pt-6 pb-2">
-          <DialogTitle className="text-xl">Help & Guide</DialogTitle>
-          <DialogDescription>
+      <DialogContent className="sm:max-w-lg max-h-[85vh] p-0 w-[95vw] sm:w-full">
+        <DialogHeader className="px-4 sm:px-6 pt-4 sm:pt-6 pb-2">
+          <DialogTitle className="text-lg sm:text-xl">Help & Guide</DialogTitle>
+          <DialogDescription className="text-xs sm:text-sm">
             Everything you need to know about Julia Hali
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="px-6 pb-6 max-h-[65vh]">
+        <ScrollArea className="px-4 sm:px-6 pb-4 sm:pb-6 max-h-[65vh]">
           <Accordion type="multiple" defaultValue={["getting-started"]} className="w-full">
             {helpSections.map((section) => (
               <AccordionItem key={section.id} value={section.id}>
@@ -183,7 +238,7 @@ export const HelpDialog = ({ open, onOpenChange }: HelpDialogProps) => {
                       <div key={i} className="space-y-1">
                         <p className="text-sm font-medium flex items-center gap-1.5">
                           {"icon" in item && item.icon && (
-                            <item.icon className="h-3.5 w-3.5 text-muted-foreground" />
+                            <item.icon className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
                           )}
                           {item.q}
                         </p>
