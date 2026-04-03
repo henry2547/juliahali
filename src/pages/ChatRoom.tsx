@@ -471,6 +471,20 @@ const ChatRoom = () => {
         </div>
       </div>
       <HelpDialog open={showHelp} onOpenChange={setShowHelp} />
+      {/* Whisper Chat Overlay */}
+      {whisper.activeChat && (
+        <WhisperChat
+          otherNickname={
+            whisper.activeChat.sender_id === currentUser?.id
+              ? whisper.activeChat.receiver_nickname
+              : whisper.activeChat.sender_nickname
+          }
+          currentUserId={currentUser?.id || ""}
+          messages={whisper.whisperMessages}
+          onSend={whisper.sendWhisperMessage}
+          onClose={whisper.closeChat}
+        />
+      )}
     </div>
   );
 };
