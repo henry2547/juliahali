@@ -43,6 +43,54 @@ export type Database = {
           },
         ]
       }
+      dm_requests: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          receiver_id: string
+          receiver_nickname: string
+          sender_id: string
+          sender_nickname: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          receiver_id: string
+          receiver_nickname: string
+          sender_id: string
+          sender_nickname: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          receiver_id?: string
+          receiver_nickname?: string
+          sender_id?: string
+          sender_nickname?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dm_requests_receiver_id_fkey"
+            columns: ["receiver_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dm_requests_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       message_reactions: {
         Row: {
           created_at: string
