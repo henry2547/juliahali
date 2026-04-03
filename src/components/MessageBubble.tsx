@@ -74,7 +74,8 @@ export const MessageBubble = ({
   isOwn, 
   onReply, 
   currentUserId,
-  replyToMessage 
+  replyToMessage,
+  onWhisperRequest,
 }: MessageBubbleProps) => {
   const [touchStart, setTouchStart] = useState(0);
   const [swipeOffset, setSwipeOffset] = useState(0);
