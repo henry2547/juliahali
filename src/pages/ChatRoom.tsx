@@ -21,6 +21,9 @@ import { RealtimeChannel } from "@supabase/supabase-js";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useRoomActiveUsers } from "@/hooks/useActiveUsers";
+import { useWhisper } from "@/hooks/useWhisper";
+import { WhisperInbox } from "@/components/WhisperInbox";
+import { WhisperChat } from "@/components/WhisperChat";
 import { cn } from "@/lib/utils";
 
 interface Message {
