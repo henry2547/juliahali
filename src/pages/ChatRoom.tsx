@@ -3,7 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ArrowLeft, Send, Reply, Bell, Users, Search, X, HelpCircle } from "lucide-react";
+import { ArrowLeft, Send, Reply, Bell, Users, Search, X, HelpCircle, MessageSquareDashed } from "lucide-react";
 import { PanicButton } from "@/components/PanicButton";
 import { ChatSkeleton } from "@/components/ChatSkeleton";
 import { HelpDialog } from "@/components/HelpDialog";
@@ -21,6 +21,9 @@ import { RealtimeChannel } from "@supabase/supabase-js";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useRoomActiveUsers } from "@/hooks/useActiveUsers";
+import { useWhisper } from "@/hooks/useWhisper";
+import { WhisperInbox } from "@/components/WhisperInbox";
+import { WhisperChat } from "@/components/WhisperChat";
 import { cn } from "@/lib/utils";
 
 interface Message {
@@ -62,6 +65,7 @@ const ChatRoom = () => {
   const { activeUsers } = useRoomActiveUsers(roomId);
   const [showActiveUsers, setShowActiveUsers] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const whisper = useWhisper(currentUser?.id, currentUser?.nickname);
   const [guidelinesAccepted, setGuidelinesAccepted] = useState(() => {
     return localStorage.getItem("julia-hali-guidelines-accepted") === "true";
   });
@@ -331,6 +335,14 @@ const ChatRoom = () => {
           <Button variant="ghost" size="icon" onClick={toggleNotifications} className={permission === "granted" ? "text-primary" : ""} title="Enable notifications">
             <Bell className="h-5 w-5" />
           </Button>
+          <WhisperInbox
+            pendingRequests={whisper.pendingRequests}
+            acceptedChats={whisper.acceptedChats}
+            currentUserId={currentUser?.id || ""}
+            onAccept={whisper.acceptRequest}
+            onReject={whisper.rejectRequest}
+            onOpenChat={whisper.openChat}
+          />
           <PanicButton />
           <Button variant="ghost" size="icon" onClick={() => setShowHelp(true)} title="Help & Guide">
             <HelpCircle className="h-5 w-5" />
@@ -402,6 +414,7 @@ const ChatRoom = () => {
                     onDelete={handleDeleteMessage}
                     currentUserId={currentUser?.id || ""}
                     replyToMessage={getReplyToMessage(message.reply_to)}
+                    onWhisperRequest={whisper.sendRequest}
                   />
                 </div>
               );
@@ -458,6 +471,20 @@ const ChatRoom = () => {
         </div>
       </div>
       <HelpDialog open={showHelp} onOpenChange={setShowHelp} />
+      {/* Whisper Chat Overlay */}
+      {whisper.activeChat && (
+        <WhisperChat
+          otherNickname={
+            whisper.activeChat.sender_id === currentUser?.id
+              ? whisper.activeChat.receiver_nickname
+              : whisper.activeChat.sender_nickname
+          }
+          currentUserId={currentUser?.id || ""}
+          messages={whisper.whisperMessages}
+          onSend={whisper.sendWhisperMessage}
+          onClose={whisper.closeChat}
+        />
+      )}
     </div>
   );
 };

@@ -27,6 +27,7 @@ interface MessageBubbleProps {
   onDelete: (messageId: string) => void;
   currentUserId: string;
   replyToMessage?: Message | null;
+  onWhisperRequest?: (userId: string, nickname: string) => void;
 }
 
 const BLUR_THRESHOLD = 2;
@@ -73,7 +74,8 @@ export const MessageBubble = ({
   isOwn, 
   onReply, 
   currentUserId,
-  replyToMessage 
+  replyToMessage,
+  onWhisperRequest,
 }: MessageBubbleProps) => {
   const [touchStart, setTouchStart] = useState(0);
   const [swipeOffset, setSwipeOffset] = useState(0);
@@ -215,9 +217,16 @@ export const MessageBubble = ({
             )}
 
             {!isOwn && (
-              <div className="text-xs font-semibold text-primary mb-1">
+              <button
+                className="text-xs font-semibold text-primary mb-1 hover:underline cursor-pointer"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onWhisperRequest?.(message.user_id, message.nickname);
+                }}
+                title={`Send whisper to ${message.nickname}`}
+              >
                 {message.nickname}
-              </div>
+              </button>
             )}
             
             {replyToMessage && (

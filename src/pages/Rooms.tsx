@@ -14,6 +14,7 @@ import { RoomHeatBadge } from "@/components/RoomHeatBadge";
 import { getRoomTheme, getHeatLevel, HeatLevel } from "@/utils/roomThemes";
 import { useMentionBadges } from "@/hooks/useMentionBadges";
 import { cn } from "@/lib/utils";
+import { DailyAffirmation } from "@/components/DailyAffirmation";
 
 interface Room {
   id: string;
@@ -167,6 +168,7 @@ const Rooms = () => {
         onUserUpdate={setCurrentUser}
       />
       <HelpDialog open={showHelp} onOpenChange={setShowHelp} />
+      <DailyAffirmation />
     </div>
   );
 };
