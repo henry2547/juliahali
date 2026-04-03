@@ -1,14 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Settings, Users, HelpCircle } from "lucide-react";
-import { PanicButton } from "@/components/PanicButton";
+import { Users } from "lucide-react";
 import { HelpDialog } from "@/components/HelpDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { SettingsDialog } from "@/components/SettingsDialog";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { HeaderMenu } from "@/components/HeaderMenu";
 import { useActiveUsers } from "@/hooks/useActiveUsers";
 import { RoomHeatBadge } from "@/components/RoomHeatBadge";
 import { getRoomTheme, getHeatLevel, HeatLevel } from "@/utils/roomThemes";
@@ -93,39 +91,34 @@ const Rooms = () => {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-bold text-primary">Julia Hali</h1>
+        <div className="container mx-auto px-4 py-3 flex justify-between items-center">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-bold text-primary truncate">Julia Hali</h1>
             {currentUser && (
-              <p className="text-sm text-muted-foreground">Welcome, {currentUser.nickname}</p>
+              <p className="text-xs sm:text-sm text-muted-foreground truncate">Welcome, {currentUser.nickname}</p>
             )}
           </div>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={() => setShowHelp(true)} title="Help & Guide">
-              <HelpCircle className="h-5 w-5" />
-            </Button>
-            <PanicButton />
-            <ThemeToggle />
-            <Button variant="ghost" size="icon" onClick={() => setShowSettings(true)}>
-              <Settings className="h-5 w-5" />
-            </Button>
-          </div>
+          <HeaderMenu
+            onShowHelp={() => setShowHelp(true)}
+            onShowSettings={() => setShowSettings(true)}
+            showSettings
+          />
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-8">
-        <div className="mb-6">
-          <h2 className="text-3xl font-bold mb-2">Choose a Room</h2>
-          <p className="text-muted-foreground">Join a conversation that resonates with you</p>
+      <main className="container mx-auto px-4 py-6 sm:py-8">
+        <div className="mb-4 sm:mb-6">
+          <h2 className="text-2xl sm:text-3xl font-bold mb-1 sm:mb-2">Choose a Room</h2>
+          <p className="text-sm sm:text-base text-muted-foreground">Join a conversation that resonates with you</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
           {rooms.map((room) => {
             const theme = getRoomTheme(room.theme);
             return (
               <Card
                 key={room.id}
-                className={cn("cursor-pointer transition-all hover:scale-105 hover:shadow-lg relative", theme.accentMuted)}
+                className={cn("cursor-pointer transition-all hover:scale-[1.02] sm:hover:scale-105 hover:shadow-lg relative", theme.accentMuted)}
                 onClick={() => { markRoomSeen(room.id); navigate(`/room/${room.id}`); }}
               >
                 {room.messageCount > 0 && (
@@ -133,16 +126,16 @@ const Rooms = () => {
                     {room.messageCount}
                   </div>
                 )}
-                <CardHeader className="relative">
+                <CardHeader className="relative p-4 sm:p-6">
                   {mentionRooms.has(room.id) && (
                     <span className="absolute top-3 left-3 flex h-3 w-3">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-destructive opacity-75"></span>
                       <span className="relative inline-flex rounded-full h-3 w-3 bg-destructive"></span>
                     </span>
                   )}
-                  <div className="text-4xl mb-2">{room.emoji}</div>
-                  <CardTitle className={cn("text-xl", theme.accent)}>{room.name}</CardTitle>
-                  <CardDescription>{room.description}</CardDescription>
+                  <div className="text-3xl sm:text-4xl mb-2">{room.emoji}</div>
+                  <CardTitle className={cn("text-lg sm:text-xl", theme.accent)}>{room.name}</CardTitle>
+                  <CardDescription className="text-xs sm:text-sm">{room.description}</CardDescription>
                   <div className="flex items-center justify-between mt-2">
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                       <span className="relative flex h-2 w-2">
