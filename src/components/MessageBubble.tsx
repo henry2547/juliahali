@@ -217,9 +217,16 @@ export const MessageBubble = ({
             )}
 
             {!isOwn && (
-              <div className="text-xs font-semibold text-primary mb-1">
+              <button
+                className="text-xs font-semibold text-primary mb-1 hover:underline cursor-pointer"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onWhisperRequest?.(message.user_id, message.nickname);
+                }}
+                title={`Send whisper to ${message.nickname}`}
+              >
                 {message.nickname}
-              </div>
+              </button>
             )}
             
             {replyToMessage && (
