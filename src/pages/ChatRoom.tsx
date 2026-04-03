@@ -335,6 +335,14 @@ const ChatRoom = () => {
           <Button variant="ghost" size="icon" onClick={toggleNotifications} className={permission === "granted" ? "text-primary" : ""} title="Enable notifications">
             <Bell className="h-5 w-5" />
           </Button>
+          <WhisperInbox
+            pendingRequests={whisper.pendingRequests}
+            acceptedChats={whisper.acceptedChats}
+            currentUserId={currentUser?.id || ""}
+            onAccept={whisper.acceptRequest}
+            onReject={whisper.rejectRequest}
+            onOpenChat={whisper.openChat}
+          />
           <PanicButton />
           <Button variant="ghost" size="icon" onClick={() => setShowHelp(true)} title="Help & Guide">
             <HelpCircle className="h-5 w-5" />
