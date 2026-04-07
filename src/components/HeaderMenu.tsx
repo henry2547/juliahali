@@ -6,8 +6,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Menu, HelpCircle, Settings, Moon, Sun } from "lucide-react";
-import { PanicButton } from "@/components/PanicButton";
+import { Menu, HelpCircle, Settings, Moon, Sun, ShieldAlert } from "lucide-react";
 import { useTheme } from "next-themes";
 
 interface HeaderMenuProps {
