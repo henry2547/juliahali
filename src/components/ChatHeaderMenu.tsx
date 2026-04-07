@@ -61,7 +61,12 @@ export const ChatHeaderMenu = ({
             <HelpCircle className="h-4 w-4 mr-2" />
             Help & Guide
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+          <DropdownMenuItem
+            onSelect={(e) => {
+              e.preventDefault();
+              setTheme(theme === "dark" ? "light" : "dark");
+            }}
+          >
             {theme === "dark" ? (
               <Sun className="h-4 w-4 mr-2" />
             ) : (
@@ -70,11 +75,19 @@ export const ChatHeaderMenu = ({
             {theme === "dark" ? "Light Mode" : "Dark Mode"}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem asChild>
-            <div className="p-0">
-              <PanicButton />
-              <span className="ml-2 text-sm">Quick Exit</span>
-            </div>
+          <DropdownMenuItem
+            className="text-destructive focus:text-destructive"
+            onSelect={() => {
+              const keysToRemove = Object.keys(localStorage).filter(
+                (k) => k.startsWith("julia-hali") || k.startsWith("sb-")
+              );
+              keysToRemove.forEach((k) => localStorage.removeItem(k));
+              sessionStorage.clear();
+              window.location.replace("https://www.google.com");
+            }}
+          >
+            <ShieldAlert className="h-4 w-4 mr-2" />
+            Quick Exit
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
