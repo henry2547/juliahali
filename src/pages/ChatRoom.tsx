@@ -100,6 +100,17 @@ const ChatRoom = () => {
   }, [messages]);
 
   useEffect(() => {
+    const viewport = scrollAreaRef.current?.querySelector("[data-radix-scroll-area-viewport]");
+    if (!viewport) return;
+    const handleScroll = () => {
+      const { scrollTop, scrollHeight, clientHeight } = viewport;
+      setShowScrollBtn(scrollHeight - scrollTop - clientHeight > 150);
+    };
+    viewport.addEventListener("scroll", handleScroll);
+    return () => viewport.removeEventListener("scroll", handleScroll);
+  }, [messagesLoaded]);
+
+  useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape" && replyTo) {
         setReplyTo(null);
