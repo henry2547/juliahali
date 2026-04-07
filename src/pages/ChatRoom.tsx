@@ -282,6 +282,7 @@ const ChatRoom = () => {
   return (
     <div className="flex flex-col h-screen bg-chat-background">
       {!guidelinesAccepted && <CommunityGuidelines onAccept={handleAcceptGuidelines} />}
+      <OnboardingTour enabled={guidelinesAccepted && messagesLoaded} />
 
       {/* Header */}
       <header className={cn("border-b px-2 sm:px-4 py-2 sm:py-3 flex items-center justify-between shadow-sm", roomTheme.headerBg)}>
