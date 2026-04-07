@@ -378,37 +378,40 @@ const ChatRoom = () => {
       )}
 
       {/* Messages */}
-      <ScrollArea className="flex-1 px-2 sm:px-4">
-        {!messagesLoaded ? (
-          <ChatSkeleton />
-        ) : (
-          <div className="py-4 max-w-4xl mx-auto space-y-1">
-            {filteredMessages.map((message, index) => {
-              const prevMessage = index > 0 ? filteredMessages[index - 1] : null;
-              const showDateSeparator = shouldShowDateSeparator(
-                new Date(message.created_at),
-                prevMessage ? new Date(prevMessage.created_at) : null
-              );
+      <div className="flex-1 relative overflow-hidden">
+        <ScrollArea className="h-full px-2 sm:px-4" ref={scrollAreaRef}>
+          {!messagesLoaded ? (
+            <ChatSkeleton />
+          ) : (
+            <div className="py-4 max-w-4xl mx-auto space-y-1">
+              {filteredMessages.map((message, index) => {
+                const prevMessage = index > 0 ? filteredMessages[index - 1] : null;
+                const showDateSeparator = shouldShowDateSeparator(
+                  new Date(message.created_at),
+                  prevMessage ? new Date(prevMessage.created_at) : null
+                );
 
-              return (
-                <div key={message.id}>
-                  {showDateSeparator && <DateSeparator date={formatMessageDate(new Date(message.created_at))} />}
-                  <MessageBubble
-                    message={message}
-                    isOwn={message.user_id === currentUser?.id}
-                    onReply={() => setReplyTo(message)}
-                    onDelete={handleDeleteMessage}
-                    currentUserId={currentUser?.id || ""}
-                    replyToMessage={getReplyToMessage(message.reply_to)}
-                    onWhisperRequest={whisper.sendRequest}
-                  />
-                </div>
-              );
-            })}
-            <div ref={scrollRef} />
-          </div>
-        )}
-      </ScrollArea>
+                return (
+                  <div key={message.id}>
+                    {showDateSeparator && <DateSeparator date={formatMessageDate(new Date(message.created_at))} />}
+                    <MessageBubble
+                      message={message}
+                      isOwn={message.user_id === currentUser?.id}
+                      onReply={() => setReplyTo(message)}
+                      onDelete={handleDeleteMessage}
+                      currentUserId={currentUser?.id || ""}
+                      replyToMessage={getReplyToMessage(message.reply_to)}
+                      onWhisperRequest={whisper.sendRequest}
+                    />
+                  </div>
+                );
+              })}
+              <div ref={scrollRef} />
+            </div>
+          )}
+        </ScrollArea>
+        <ScrollToBottom visible={showScrollBtn} onClick={scrollToBottom} />
+      </div>
 
       {/* Reply Preview */}
       {replyTo && (
