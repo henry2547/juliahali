@@ -285,7 +285,7 @@ const ChatRoom = () => {
       <OnboardingTour enabled={guidelinesAccepted && messagesLoaded} />
 
       {/* Header */}
-      <header className={cn("border-b px-2 sm:px-4 py-2 sm:py-3 flex items-center justify-between shadow-sm", roomTheme.headerBg)}>
+      <header className={cn("border-b px-2 sm:px-4 py-2 sm:py-3 flex items-center justify-between shadow-sm sticky top-0 z-50", roomTheme.headerBg)}>
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" onClick={() => navigate("/rooms")}>
             <ArrowLeft className="h-5 w-5" />
