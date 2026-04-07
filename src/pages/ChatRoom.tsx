@@ -23,6 +23,7 @@ import { WhisperChat } from "@/components/WhisperChat";
 import { ChatHeaderMenu } from "@/components/ChatHeaderMenu";
 import { cn } from "@/lib/utils";
 import { Search } from "lucide-react";
+import { OnboardingTour } from "@/components/OnboardingTour";
 
 interface Message {
   id: string;
