@@ -3,9 +3,13 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useNotificationPrefs } from "@/hooks/useNotificationPrefs";
+import { useNotifications } from "@/hooks/useNotifications";
+import { Bell, Volume2, Type } from "lucide-react";
 
 interface SettingsDialogProps {
   open: boolean;
@@ -17,6 +21,16 @@ interface SettingsDialogProps {
 export const SettingsDialog = ({ open, onOpenChange, currentUser, onUserUpdate }: SettingsDialogProps) => {
   const [newNickname, setNewNickname] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const { prefs, update } = useNotificationPrefs();
+  const { permission, requestPermission, isSupported } = useNotifications();
+
+  const handleDesktopToggle = async (checked: boolean) => {
+    if (checked && permission !== "granted") {
+      const ok = await requestPermission();
+      if (!ok) return;
+    }
+    update({ desktop: checked });
+  };
 
   const handleNicknameChange = async () => {
     if (!newNickname.trim()) {
@@ -92,9 +106,10 @@ export const SettingsDialog = ({ open, onOpenChange, currentUser, onUserUpdate }
         </DialogHeader>
 
         <Tabs defaultValue="account" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="account">Account</TabsTrigger>
-            <TabsTrigger value="guidelines">Guidelines</TabsTrigger>
+            <TabsTrigger value="notifications">Alerts</TabsTrigger>
+            <TabsTrigger value="guidelines">Rules</TabsTrigger>
           </TabsList>
 
           <TabsContent value="account" className="space-y-4">
@@ -122,6 +137,51 @@ export const SettingsDialog = ({ open, onOpenChange, currentUser, onUserUpdate }
             >
               {isLoading ? "Updating..." : "Update Nickname"}
             </Button>
+          </TabsContent>
+
+          <TabsContent value="notifications" className="space-y-4">
+            <div className="flex items-start justify-between gap-4 p-3 rounded-lg border bg-muted/30">
+              <div className="flex gap-3 min-w-0">
+                <Volume2 className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
+                <div className="min-w-0">
+                  <Label className="font-medium">Notification sound</Label>
+                  <p className="text-xs text-muted-foreground">Soft chime when a message arrives in the background.</p>
+                </div>
+              </div>
+              <Switch checked={prefs.sound} onCheckedChange={(v) => update({ sound: v })} />
+            </div>
+
+            <div className="flex items-start justify-between gap-4 p-3 rounded-lg border bg-muted/30">
+              <div className="flex gap-3 min-w-0">
+                <Type className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
+                <div className="min-w-0">
+                  <Label className="font-medium">Tab title flashing</Label>
+                  <p className="text-xs text-muted-foreground">Flash unread count in the browser tab title.</p>
+                </div>
+              </div>
+              <Switch checked={prefs.titleFlash} onCheckedChange={(v) => update({ titleFlash: v })} />
+            </div>
+
+            <div className="flex items-start justify-between gap-4 p-3 rounded-lg border bg-muted/30">
+              <div className="flex gap-3 min-w-0">
+                <Bell className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
+                <div className="min-w-0">
+                  <Label className="font-medium">Desktop notifications</Label>
+                  <p className="text-xs text-muted-foreground">
+                    {isSupported
+                      ? permission === "denied"
+                        ? "Blocked in browser settings."
+                        : "Alert when someone @mentions you."
+                      : "Not supported in this browser."}
+                  </p>
+                </div>
+              </div>
+              <Switch
+                checked={prefs.desktop && permission !== "denied"}
+                disabled={!isSupported || permission === "denied"}
+                onCheckedChange={handleDesktopToggle}
+              />
+            </div>
           </TabsContent>
 
           <TabsContent value="guidelines" className="space-y-3 max-h-96 overflow-y-auto">

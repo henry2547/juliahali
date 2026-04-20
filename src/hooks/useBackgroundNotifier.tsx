@@ -35,6 +35,8 @@ const playSoftDing = () => {
 interface UseBackgroundNotifierOptions {
   unreadCount: number;
   trigger: number; // increments when a new background message arrives
+  soundEnabled?: boolean;
+  titleFlashEnabled?: boolean;
 }
 
 /**
@@ -42,7 +44,12 @@ interface UseBackgroundNotifierOptions {
  * when the tab is hidden. Restores original title when tab becomes visible
  * or unreadCount returns to 0.
  */
-export const useBackgroundNotifier = ({ unreadCount, trigger }: UseBackgroundNotifierOptions) => {
+export const useBackgroundNotifier = ({
+  unreadCount,
+  trigger,
+  soundEnabled = true,
+  titleFlashEnabled = true,
+}: UseBackgroundNotifierOptions) => {
   const originalTitleRef = useRef<string>(typeof document !== "undefined" ? document.title : "");
   const intervalRef = useRef<number | null>(null);
   const lastTriggerRef = useRef(0);
@@ -56,10 +63,10 @@ export const useBackgroundNotifier = ({ unreadCount, trigger }: UseBackgroundNot
   useEffect(() => {
     if (trigger === 0 || trigger === lastTriggerRef.current) return;
     lastTriggerRef.current = trigger;
-    if (document.hidden) {
+    if (document.hidden && soundEnabled) {
       playSoftDing();
     }
-  }, [trigger]);
+  }, [trigger, soundEnabled]);
 
   // Flash title while hidden + unread > 0
   useEffect(() => {
@@ -84,8 +91,7 @@ export const useBackgroundNotifier = ({ unreadCount, trigger }: UseBackgroundNot
     };
 
     const update = () => {
-      if (document.hidden && unreadCount > 0) {
-        // Restart so the count stays current
+      if (document.hidden && unreadCount > 0 && titleFlashEnabled) {
         if (intervalRef.current !== null) {
           window.clearInterval(intervalRef.current);
           intervalRef.current = null;
@@ -102,5 +108,5 @@ export const useBackgroundNotifier = ({ unreadCount, trigger }: UseBackgroundNot
       document.removeEventListener("visibilitychange", update);
       clearFlash();
     };
-  }, [unreadCount]);
+  }, [unreadCount, titleFlashEnabled]);
 };
