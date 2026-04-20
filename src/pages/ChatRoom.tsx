@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { Search } from "lucide-react";
 import { OnboardingTour } from "@/components/OnboardingTour";
 import { ScrollToBottom } from "@/components/ScrollToBottom";
+import { useBackgroundNotifier } from "@/hooks/useBackgroundNotifier";
 
 interface Message {
   id: string;
@@ -63,6 +64,7 @@ const ChatRoom = () => {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [bgMsgTrigger, setBgMsgTrigger] = useState(0);
   const isAtBottomRef = useRef(true);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const { activeUsers } = useRoomActiveUsers(roomId);
