@@ -91,8 +91,7 @@ export const useBackgroundNotifier = ({
     };
 
     const update = () => {
-      if (document.hidden && unreadCount > 0) {
-        // Restart so the count stays current
+      if (document.hidden && unreadCount > 0 && titleFlashEnabled) {
         if (intervalRef.current !== null) {
           window.clearInterval(intervalRef.current);
           intervalRef.current = null;
@@ -109,5 +108,5 @@ export const useBackgroundNotifier = ({
       document.removeEventListener("visibilitychange", update);
       clearFlash();
     };
-  }, [unreadCount]);
+  }, [unreadCount, titleFlashEnabled]);
 };
