@@ -102,15 +102,16 @@ const ChatRoom = () => {
   }, [roomId]);
 
   const { permission, requestPermission, sendNotification } = useNotifications();
+  const { prefs: notifPrefs } = useNotificationPrefs();
 
   // Ask for notification permission once after the user accepts guidelines
   useEffect(() => {
-    if (!guidelinesAccepted) return;
+    if (!guidelinesAccepted || !notifPrefs.desktop) return;
     if (permission === "default" && localStorage.getItem("julia-hali-notif-asked") !== "true") {
       localStorage.setItem("julia-hali-notif-asked", "true");
       requestPermission();
     }
-  }, [guidelinesAccepted, permission, requestPermission]);
+  }, [guidelinesAccepted, permission, requestPermission, notifPrefs.desktop]);
 
   useEffect(() => {
     const last = messages[messages.length - 1];
@@ -126,7 +127,11 @@ const ChatRoom = () => {
 
         // Desktop notification on @mention while tab hidden
         const myNick = currentUser?.nickname;
-        if (myNick && new RegExp(`@${myNick}\\b`, "i").test(last.text)) {
+        if (
+          notifPrefs.desktop &&
+          myNick &&
+          new RegExp(`@${myNick}\\b`, "i").test(last.text)
+        ) {
           sendNotification(`${last.nickname} mentioned you in ${room?.name ?? "a room"}`, {
             body: last.text.slice(0, 140),
             tag: `mention-${room?.id}`,
@@ -137,7 +142,12 @@ const ChatRoom = () => {
     }
   }, [messages]);
 
-  useBackgroundNotifier({ unreadCount, trigger: bgMsgTrigger });
+  useBackgroundNotifier({
+    unreadCount,
+    trigger: bgMsgTrigger,
+    soundEnabled: notifPrefs.sound,
+    titleFlashEnabled: notifPrefs.titleFlash,
+  });
 
   useEffect(() => {
     const viewport = scrollAreaRef.current?.querySelector("[data-radix-scroll-area-viewport]");
