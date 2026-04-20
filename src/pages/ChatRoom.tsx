@@ -62,6 +62,8 @@ const ChatRoom = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const isAtBottomRef = useRef(true);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const { activeUsers } = useRoomActiveUsers(roomId);
   const [showActiveUsers, setShowActiveUsers] = useState(false);
@@ -96,7 +98,16 @@ const ChatRoom = () => {
   }, [roomId]);
 
   useEffect(() => {
-    scrollToBottom();
+    if (isAtBottomRef.current) {
+      scrollToBottom();
+      setUnreadCount(0);
+    } else {
+      // count only newly arrived non-own messages
+      const last = messages[messages.length - 1];
+      if (last && last.user_id !== currentUser?.id && !last.id.startsWith("temp-")) {
+        setUnreadCount((c) => c + 1);
+      }
+    }
   }, [messages]);
 
   useEffect(() => {
@@ -104,7 +115,11 @@ const ChatRoom = () => {
     if (!viewport) return;
     const handleScroll = () => {
       const { scrollTop, scrollHeight, clientHeight } = viewport;
-      setShowScrollBtn(scrollHeight - scrollTop - clientHeight > 150);
+      const distanceFromBottom = scrollHeight - scrollTop - clientHeight;
+      const atBottom = distanceFromBottom < 80;
+      isAtBottomRef.current = atBottom;
+      setShowScrollBtn(distanceFromBottom > 150);
+      if (atBottom) setUnreadCount(0);
     };
     viewport.addEventListener("scroll", handleScroll);
     return () => viewport.removeEventListener("scroll", handleScroll);
@@ -122,6 +137,7 @@ const ChatRoom = () => {
 
   const scrollToBottom = () => {
     scrollRef.current?.scrollIntoView({ behavior: "smooth" });
+    setUnreadCount(0);
   };
 
   const checkAuth = async () => {
@@ -410,7 +426,7 @@ const ChatRoom = () => {
             </div>
           )}
         </ScrollArea>
-        <ScrollToBottom visible={showScrollBtn} onClick={scrollToBottom} />
+        <ScrollToBottom visible={showScrollBtn} onClick={scrollToBottom} unreadCount={unreadCount} />
       </div>
 
       {/* Reply Preview */}
