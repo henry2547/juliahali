@@ -79,27 +79,28 @@ export const InstallAppButton = () => {
         "animate-in slide-in-from-top-4 fade-in duration-500"
       )}
     >
-      <div className="relative">
-        <span className="absolute inset-0 rounded-full bg-primary/40 animate-ping" />
+      <div className="relative flex items-center gap-1">
+        <span className="absolute inset-0 rounded-full bg-primary/40 animate-ping pointer-events-none" />
         <Button
           onClick={handleInstall}
           size="sm"
           className={cn(
-            "relative rounded-full shadow-lg gap-2 pl-3 pr-2 h-10",
+            "relative rounded-full shadow-lg gap-2 px-4 h-10",
             "bg-gradient-to-r from-primary to-accent text-primary-foreground",
             "hover:scale-105 transition-transform"
           )}
         >
           <Download className="h-4 w-4" />
           <span className="text-xs sm:text-sm font-semibold">Install App</span>
-          <button
-            onClick={handleDismiss}
-            className="ml-1 p-0.5 rounded-full hover:bg-white/20 transition-colors"
-            aria-label="Dismiss"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
         </Button>
+        <button
+          type="button"
+          onClick={handleDismiss}
+          className="relative h-7 w-7 inline-flex items-center justify-center rounded-full bg-background/80 backdrop-blur border border-border shadow hover:bg-muted transition-colors"
+          aria-label="Dismiss"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
       </div>
     </div>
   );
