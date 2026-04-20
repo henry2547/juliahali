@@ -27,6 +27,7 @@ import { OnboardingTour } from "@/components/OnboardingTour";
 import { ScrollToBottom } from "@/components/ScrollToBottom";
 import { useBackgroundNotifier } from "@/hooks/useBackgroundNotifier";
 import { useNotifications } from "@/hooks/useNotifications";
+import { useNotificationPrefs } from "@/hooks/useNotificationPrefs";
 
 interface Message {
   id: string;
