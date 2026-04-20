@@ -100,17 +100,19 @@ const ChatRoom = () => {
   }, [roomId]);
 
   useEffect(() => {
-    if (isAtBottomRef.current) {
+    const last = messages[messages.length - 1];
+    const isIncoming = last && last.user_id !== currentUser?.id && !last.id.startsWith("temp-");
+
+    if (isAtBottomRef.current && !document.hidden) {
       scrollToBottom();
       setUnreadCount(0);
-    } else {
-      // count only newly arrived non-own messages
-      const last = messages[messages.length - 1];
-      if (last && last.user_id !== currentUser?.id && !last.id.startsWith("temp-")) {
-        setUnreadCount((c) => c + 1);
-      }
+    } else if (isIncoming) {
+      setUnreadCount((c) => c + 1);
+      if (document.hidden) setBgMsgTrigger((t) => t + 1);
     }
   }, [messages]);
+
+  useBackgroundNotifier({ unreadCount, trigger: bgMsgTrigger });
 
   useEffect(() => {
     const viewport = scrollAreaRef.current?.querySelector("[data-radix-scroll-area-viewport]");
