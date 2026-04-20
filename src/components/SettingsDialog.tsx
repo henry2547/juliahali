@@ -3,9 +3,13 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useNotificationPrefs } from "@/hooks/useNotificationPrefs";
+import { useNotifications } from "@/hooks/useNotifications";
+import { Bell, Volume2, Type } from "lucide-react";
 
 interface SettingsDialogProps {
   open: boolean;
@@ -92,9 +96,10 @@ export const SettingsDialog = ({ open, onOpenChange, currentUser, onUserUpdate }
         </DialogHeader>
 
         <Tabs defaultValue="account" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="account">Account</TabsTrigger>
-            <TabsTrigger value="guidelines">Guidelines</TabsTrigger>
+            <TabsTrigger value="notifications">Alerts</TabsTrigger>
+            <TabsTrigger value="guidelines">Rules</TabsTrigger>
           </TabsList>
 
           <TabsContent value="account" className="space-y-4">
