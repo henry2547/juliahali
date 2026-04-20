@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { Search } from "lucide-react";
 import { OnboardingTour } from "@/components/OnboardingTour";
 import { ScrollToBottom } from "@/components/ScrollToBottom";
+import { useBackgroundNotifier } from "@/hooks/useBackgroundNotifier";
 
 interface Message {
   id: string;
@@ -63,6 +64,7 @@ const ChatRoom = () => {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [bgMsgTrigger, setBgMsgTrigger] = useState(0);
   const isAtBottomRef = useRef(true);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const { activeUsers } = useRoomActiveUsers(roomId);
@@ -98,17 +100,19 @@ const ChatRoom = () => {
   }, [roomId]);
 
   useEffect(() => {
-    if (isAtBottomRef.current) {
+    const last = messages[messages.length - 1];
+    const isIncoming = last && last.user_id !== currentUser?.id && !last.id.startsWith("temp-");
+
+    if (isAtBottomRef.current && !document.hidden) {
       scrollToBottom();
       setUnreadCount(0);
-    } else {
-      // count only newly arrived non-own messages
-      const last = messages[messages.length - 1];
-      if (last && last.user_id !== currentUser?.id && !last.id.startsWith("temp-")) {
-        setUnreadCount((c) => c + 1);
-      }
+    } else if (isIncoming) {
+      setUnreadCount((c) => c + 1);
+      if (document.hidden) setBgMsgTrigger((t) => t + 1);
     }
   }, [messages]);
+
+  useBackgroundNotifier({ unreadCount, trigger: bgMsgTrigger });
 
   useEffect(() => {
     const viewport = scrollAreaRef.current?.querySelector("[data-radix-scroll-area-viewport]");
