@@ -26,6 +26,7 @@ import { Search } from "lucide-react";
 import { OnboardingTour } from "@/components/OnboardingTour";
 import { ScrollToBottom } from "@/components/ScrollToBottom";
 import { useBackgroundNotifier } from "@/hooks/useBackgroundNotifier";
+import { useNotifications } from "@/hooks/useNotifications";
 
 interface Message {
   id: string;
@@ -99,6 +100,17 @@ const ChatRoom = () => {
     };
   }, [roomId]);
 
+  const { permission, requestPermission, sendNotification } = useNotifications();
+
+  // Ask for notification permission once after the user accepts guidelines
+  useEffect(() => {
+    if (!guidelinesAccepted) return;
+    if (permission === "default" && localStorage.getItem("julia-hali-notif-asked") !== "true") {
+      localStorage.setItem("julia-hali-notif-asked", "true");
+      requestPermission();
+    }
+  }, [guidelinesAccepted, permission, requestPermission]);
+
   useEffect(() => {
     const last = messages[messages.length - 1];
     const isIncoming = last && last.user_id !== currentUser?.id && !last.id.startsWith("temp-");
@@ -108,7 +120,19 @@ const ChatRoom = () => {
       setUnreadCount(0);
     } else if (isIncoming) {
       setUnreadCount((c) => c + 1);
-      if (document.hidden) setBgMsgTrigger((t) => t + 1);
+      if (document.hidden) {
+        setBgMsgTrigger((t) => t + 1);
+
+        // Desktop notification on @mention while tab hidden
+        const myNick = currentUser?.nickname;
+        if (myNick && new RegExp(`@${myNick}\\b`, "i").test(last.text)) {
+          sendNotification(`${last.nickname} mentioned you in ${room?.name ?? "a room"}`, {
+            body: last.text.slice(0, 140),
+            tag: `mention-${room?.id}`,
+            requireInteraction: false,
+          });
+        }
+      }
     }
   }, [messages]);
 
