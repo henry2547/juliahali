@@ -39,7 +39,7 @@ export const ChatHeaderMenu = ({
   return (
     <div className="flex items-center gap-1">
       {/* Always visible: search & whisper */}
-      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onToggleSearch} title="Search messages">
+      <Button data-tour="search" variant="ghost" size="icon" className="h-8 w-8" onClick={onToggleSearch} title="Search messages">
         <Search className="h-4 w-4" />
       </Button>
       <WhisperInbox {...whisperProps} />
@@ -47,7 +47,7 @@ export const ChatHeaderMenu = ({
       {/* Hamburger for the rest */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="h-8 w-8">
+          <Button data-tour="menu" variant="ghost" size="icon" className="h-8 w-8">
             <Menu className="h-5 w-5" />
           </Button>
         </DropdownMenuTrigger>
