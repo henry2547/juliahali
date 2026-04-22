@@ -30,7 +30,7 @@ const Landing = () => {
           .maybeSingle();
         if (profile && !cancelled) {
           const lastRoom = localStorage.getItem("julia-hali-last-room");
-          navigate(lastRoom ? `/chat/${lastRoom}` : "/rooms", { replace: true });
+          navigate(lastRoom ? `/room/${lastRoom}` : "/rooms", { replace: true });
         }
       } catch (err) {
         console.error("Session check failed:", err);
@@ -68,7 +68,7 @@ const Landing = () => {
           // Already has a profile, just go to rooms (or last room)
           toast.success("Welcome back!");
           const lastRoom = localStorage.getItem("julia-hali-last-room");
-          navigate(lastRoom ? `/chat/${lastRoom}` : "/rooms");
+          navigate(lastRoom ? `/room/${lastRoom}` : "/rooms");
           return;
         }
 
