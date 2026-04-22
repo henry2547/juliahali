@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +15,28 @@ const Landing = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [showGuidelines, setShowGuidelines] = useState(false);
   const navigate = useNavigate();
+
+  // Auto-redirect to rooms if user already has an active session + profile
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user || cancelled) return;
+        const { data: profile } = await supabase
+          .from("users")
+          .select("id")
+          .eq("auth_uid", user.id)
+          .maybeSingle();
+        if (profile && !cancelled) {
+          navigate("/rooms", { replace: true });
+        }
+      } catch (err) {
+        console.error("Session check failed:", err);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [navigate]);
 
   const handleJoin = async () => {
     if (!nickname.trim()) {
