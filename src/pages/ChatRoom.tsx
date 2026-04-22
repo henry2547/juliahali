@@ -108,6 +108,10 @@ const ChatRoom = () => {
       if (channelRef.current) {
         supabase.removeChannel(channelRef.current);
       }
+      if (notifThrottleRef.current.timer) {
+        clearTimeout(notifThrottleRef.current.timer);
+        notifThrottleRef.current.timer = null;
+      }
     };
   }, [roomId]);
 
