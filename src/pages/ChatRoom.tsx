@@ -129,18 +129,21 @@ const ChatRoom = () => {
       if (document.hidden) {
         setBgMsgTrigger((t) => t + 1);
 
-        // Desktop notification on @mention while tab hidden
-        const myNick = currentUser?.nickname;
-        if (
-          notifPrefs.desktop &&
-          myNick &&
-          new RegExp(`@${myNick}\\b`, "i").test(last.text)
-        ) {
-          sendNotification(`${last.nickname} mentioned you in ${room?.name ?? "a room"}`, {
-            body: last.text.slice(0, 140),
-            tag: `mention-${room?.id}`,
-            requireInteraction: false,
-          });
+        // WhatsApp-style desktop notification for every incoming message while tab hidden
+        if (notifPrefs.desktop) {
+          const myNick = currentUser?.nickname;
+          const isMention =
+            myNick && new RegExp(`@${myNick}\\b`, "i").test(last.text);
+          const roomLabel = `${room?.emoji ?? "💬"} ${room?.name ?? "Chat"}`;
+          const title = isMention
+            ? `${roomLabel} — ${last.nickname} mentioned you`
+            : roomLabel;
+          sendNotification(title, {
+            body: `${last.nickname}: ${last.text.slice(0, 140)}`,
+            tag: `room-${room?.id}`,
+            renotify: true,
+            requireInteraction: !!isMention,
+          } as NotificationOptions);
         }
       }
     }
