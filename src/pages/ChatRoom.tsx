@@ -398,7 +398,7 @@ const ChatRoom = () => {
       <OnboardingTour enabled={guidelinesAccepted && messagesLoaded} />
 
       {/* Header */}
-      <header className={cn("border-b px-2 sm:px-4 py-2 sm:py-3 flex items-center justify-between shadow-sm sticky top-0 z-50 backdrop-blur-md bg-card/80", roomTheme.headerBg)}>
+      <header data-tour="header" className={cn("border-b px-2 sm:px-4 py-2 sm:py-3 flex items-center justify-between shadow-sm sticky top-0 z-50 backdrop-blur-md bg-card/80", roomTheme.headerBg)}>
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" onClick={() => navigate("/rooms")}>
             <ArrowLeft className="h-5 w-5" />
@@ -535,7 +535,7 @@ const ChatRoom = () => {
           onSelect={handleMentionSelect}
           visible={mentionQuery !== null}
         />
-        <div className="flex gap-2 max-w-4xl mx-auto">
+        <div data-tour="input" className="flex gap-2 max-w-4xl mx-auto">
           <Input
             placeholder="Type a message... (use @ to mention)"
             value={messageText}
