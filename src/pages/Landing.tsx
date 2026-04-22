@@ -29,7 +29,8 @@ const Landing = () => {
           .eq("auth_uid", user.id)
           .maybeSingle();
         if (profile && !cancelled) {
-          navigate("/rooms", { replace: true });
+          const lastRoom = localStorage.getItem("julia-hali-last-room");
+          navigate(lastRoom ? `/chat/${lastRoom}` : "/rooms", { replace: true });
         }
       } catch (err) {
         console.error("Session check failed:", err);
