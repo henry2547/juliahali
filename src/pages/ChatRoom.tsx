@@ -135,21 +135,48 @@ const ChatRoom = () => {
       if (document.hidden) {
         setBgMsgTrigger((t) => t + 1);
 
-        // WhatsApp-style desktop notification for every incoming message while tab hidden
+        // WhatsApp-style desktop notification with throttling (max 1 per 3s)
         if (notifPrefs.desktop) {
           const myNick = currentUser?.nickname;
           const isMention =
             myNick && new RegExp(`@${myNick}\\b`, "i").test(last.text);
-          const roomLabel = `${room?.emoji ?? "💬"} ${room?.name ?? "Chat"}`;
-          const title = isMention
-            ? `${roomLabel} — ${last.nickname} mentioned you`
-            : roomLabel;
-          sendNotification(title, {
-            body: `${last.nickname}: ${last.text.slice(0, 140)}`,
-            tag: `room-${room?.id}`,
-            renotify: true,
-            requireInteraction: !!isMention,
-          } as NotificationOptions);
+
+          const fire = (msg: Message, batched: number) => {
+            const mention = myNick && new RegExp(`@${myNick}\\b`, "i").test(msg.text);
+            const roomLabel = `${room?.emoji ?? "💬"} ${room?.name ?? "Chat"}`;
+            const extra = batched > 1 ? ` (+${batched - 1} more)` : "";
+            const title = mention
+              ? `${roomLabel} — ${msg.nickname} mentioned you${extra}`
+              : `${roomLabel}${extra}`;
+            sendNotification(title, {
+              body: `${msg.nickname}: ${msg.text.slice(0, 140)}`,
+              tag: `room-${room?.id}`,
+              renotify: true,
+              requireInteraction: !!mention,
+            } as NotificationOptions);
+            notifThrottleRef.current.lastSentAt = Date.now();
+            notifThrottleRef.current.countSinceLast = 0;
+            notifThrottleRef.current.pending = null;
+          };
+
+          const t = notifThrottleRef.current;
+          const now = Date.now();
+          const THROTTLE_MS = 3000;
+          // Mentions always go through immediately (still respecting tag for grouping)
+          if (isMention || now - t.lastSentAt >= THROTTLE_MS) {
+            if (t.timer) { clearTimeout(t.timer); t.timer = null; }
+            fire(last, t.countSinceLast + 1);
+          } else {
+            t.pending = last;
+            t.countSinceLast += 1;
+            if (!t.timer) {
+              const wait = THROTTLE_MS - (now - t.lastSentAt);
+              t.timer = setTimeout(() => {
+                t.timer = null;
+                if (t.pending) fire(t.pending, t.countSinceLast);
+              }, Math.max(wait, 200));
+            }
+          }
         }
       }
     }
