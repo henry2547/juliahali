@@ -94,6 +94,10 @@ const ChatRoom = () => {
     loadMessages();
     subscribeToMessages();
 
+    if (roomId) {
+      localStorage.setItem("julia-hali-last-room", roomId);
+    }
+
     return () => {
       if (channelRef.current) {
         supabase.removeChannel(channelRef.current);
