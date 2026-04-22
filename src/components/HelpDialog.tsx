@@ -153,8 +153,8 @@ const helpSections = [
         icon: Flame,
       },
       {
-        q: "What is the red dot on a room?",
-        a: "A pulsing red dot means someone mentioned your nickname in that room. It clears when you enter the room.",
+        q: "What is the @ badge on a room?",
+        a: "An @ badge on a room card means someone mentioned your nickname in that room. It clears as soon as you open the room.",
       },
       {
         q: "What are pinned announcements?",
