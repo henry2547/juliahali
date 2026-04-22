@@ -128,9 +128,12 @@ const Rooms = () => {
                 )}
                 <CardHeader className="relative p-4 sm:p-6">
                   {mentionRooms.has(room.id) && (
-                    <span className="absolute top-3 left-3 flex h-3 w-3">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-destructive opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-3 w-3 bg-destructive"></span>
+                    <span
+                      className="absolute top-3 left-3 inline-flex items-center justify-center h-5 w-5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold shadow-md ring-2 ring-background animate-in zoom-in-50 duration-300"
+                      aria-label="You were mentioned in this room"
+                      title="You were mentioned"
+                    >
+                      @
                     </span>
                   )}
                   <div className="text-3xl sm:text-4xl mb-2">{room.emoji}</div>
