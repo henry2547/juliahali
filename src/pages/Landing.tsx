@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Shield, MessageCircle, Clock, Users } from "lucide-react";
+import { Shield, MessageCircle, Clock, Users, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { InstallAppButton } from "@/components/InstallAppButton";
@@ -14,6 +14,8 @@ const Landing = () => {
   const [nickname, setNickname] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [showGuidelines, setShowGuidelines] = useState(false);
+  const [isCheckingSession, setIsCheckingSession] = useState(true);
+  const [redirectTarget, setRedirectTarget] = useState<string | null>(null);
   const navigate = useNavigate();
 
   // Auto-redirect to rooms if user already has an active session + profile
@@ -22,7 +24,10 @@ const Landing = () => {
     (async () => {
       try {
         const { data: { user } } = await supabase.auth.getUser();
-        if (!user || cancelled) return;
+        if (!user || cancelled) {
+          if (!cancelled) setIsCheckingSession(false);
+          return;
+        }
         const { data: profile } = await supabase
           .from("users")
           .select("id")
@@ -30,14 +35,41 @@ const Landing = () => {
           .maybeSingle();
         if (profile && !cancelled) {
           const lastRoom = localStorage.getItem("julia-hali-last-room");
-          navigate(lastRoom ? `/room/${lastRoom}` : "/rooms", { replace: true });
+          const target = lastRoom ? `/room/${lastRoom}` : "/rooms";
+          setRedirectTarget(lastRoom ? "your last room" : "rooms");
+          // Brief delay so the spinner is visible and feels intentional
+          setTimeout(() => {
+            if (!cancelled) navigate(target, { replace: true });
+          }, 600);
+        } else if (!cancelled) {
+          setIsCheckingSession(false);
         }
       } catch (err) {
         console.error("Session check failed:", err);
+        if (!cancelled) setIsCheckingSession(false);
       }
     })();
     return () => { cancelled = true; };
   }, [navigate]);
+
+  if (isCheckingSession) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-primary/5 via-background to-accent/5">
+        <div className="flex flex-col items-center gap-4 text-center">
+          <div className="relative">
+            <div className="absolute inset-0 rounded-full bg-primary/20 blur-xl animate-pulse" />
+            <Loader2 className="relative h-12 w-12 text-primary animate-spin" />
+          </div>
+          <div className="space-y-1">
+            <p className="text-base font-medium text-foreground">
+              {redirectTarget ? `Taking you to ${redirectTarget}…` : "Checking your session…"}
+            </p>
+            <p className="text-xs text-muted-foreground">Just a moment</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const handleJoin = async () => {
     if (!nickname.trim()) {
