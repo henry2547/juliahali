@@ -85,6 +85,37 @@ const ChatRoom = () => {
 
   const roomTheme = useMemo(() => getRoomTheme(room?.theme), [room?.theme]);
 
+  // Debounce "others online" so rapid join/leave churn doesn't flicker
+  // the seen indicators. Increases apply immediately; decreases wait 5s.
+  const rawOtherCount = Math.max(0, activeUsers.length - 1);
+  const [stableOtherCount, setStableOtherCount] = useState(rawOtherCount);
+  const dropTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (rawOtherCount >= stableOtherCount) {
+      // Someone joined (or no change) — apply right away, cancel pending drop.
+      if (dropTimerRef.current) {
+        clearTimeout(dropTimerRef.current);
+        dropTimerRef.current = null;
+      }
+      if (rawOtherCount !== stableOtherCount) setStableOtherCount(rawOtherCount);
+      return;
+    }
+    // Count dropped — wait before lowering to absorb brief disconnects.
+    if (dropTimerRef.current) clearTimeout(dropTimerRef.current);
+    dropTimerRef.current = setTimeout(() => {
+      setStableOtherCount(rawOtherCount);
+      dropTimerRef.current = null;
+    }, 5000);
+
+    return () => {
+      if (dropTimerRef.current) {
+        clearTimeout(dropTimerRef.current);
+        dropTimerRef.current = null;
+      }
+    };
+  }, [rawOtherCount, stableOtherCount]);
+
   const mentionSuggestions = useMemo(() => {
     if (mentionQuery === null) return [];
     const q = mentionQuery.toLowerCase();
