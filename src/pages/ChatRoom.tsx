@@ -518,6 +518,7 @@ const ChatRoom = () => {
                       currentUserId={currentUser?.id || ""}
                       replyToMessage={getReplyToMessage(message.reply_to)}
                       onWhisperRequest={whisper.sendRequest}
+                      otherActiveCount={Math.max(0, activeUsers.length - 1)}
                     />
                   </div>
                 );
