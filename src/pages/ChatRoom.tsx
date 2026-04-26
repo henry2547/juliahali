@@ -665,7 +665,7 @@ const ChatRoom = () => {
                 );
 
                 return (
-                  <div key={message.id}>
+                  <div key={message.id} data-msg-index={index}>
                     {showDateSeparator && <DateSeparator date={formatMessageDate(new Date(message.created_at))} />}
                     <MessageBubble
                       message={message}
