@@ -95,10 +95,9 @@ const Landing = () => {
           .single();
 
         if (existingProfile) {
-          // Already has a profile, just go to rooms (or last room)
+          // Already has a profile — always send to the room picker.
           toast.success("Welcome back!");
-          const lastRoom = localStorage.getItem("julia-hali-last-room");
-          navigate(lastRoom ? `/room/${lastRoom}` : "/rooms");
+          navigate("/rooms");
           return;
         }
 
