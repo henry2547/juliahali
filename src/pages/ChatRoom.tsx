@@ -158,6 +158,34 @@ const ChatRoom = () => {
     }
   }, [guidelinesAccepted, permission, requestPermission, notifPrefs.desktop]);
 
+  // Restore saved scroll position once messages load (WhatsApp-style "resume where you left off")
+  const didRestoreScrollRef = useRef(false);
+  useEffect(() => {
+    if (!messagesLoaded || !roomId || didRestoreScrollRef.current) return;
+    didRestoreScrollRef.current = true;
+    const viewport = scrollAreaRef.current?.querySelector(
+      "[data-radix-scroll-area-viewport]"
+    ) as HTMLElement | null;
+    if (!viewport) return;
+
+    const savedRaw = localStorage.getItem(`julia-hali-scroll-${roomId}`);
+    const saved = savedRaw ? parseInt(savedRaw, 10) : NaN;
+
+    requestAnimationFrame(() => {
+      if (!Number.isNaN(saved) && saved >= 0) {
+        // Clamp in case content is shorter now
+        const max = viewport.scrollHeight - viewport.clientHeight;
+        viewport.scrollTop = Math.min(saved, max);
+        const distanceFromBottom = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight;
+        isAtBottomRef.current = distanceFromBottom < 80;
+        setShowScrollBtn(distanceFromBottom > 150);
+      } else {
+        viewport.scrollTop = viewport.scrollHeight;
+        isAtBottomRef.current = true;
+      }
+    });
+  }, [messagesLoaded, roomId]);
+
   useEffect(() => {
     const last = messages[messages.length - 1];
     const isIncoming = last && last.user_id !== currentUser?.id && !last.id.startsWith("temp-");
