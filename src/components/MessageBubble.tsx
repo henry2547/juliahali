@@ -114,6 +114,7 @@ export const MessageBubble = ({
   currentUserId,
   replyToMessage,
   onWhisperRequest,
+  otherActiveCount = 0,
 }: MessageBubbleProps) => {
   const [touchStart, setTouchStart] = useState(0);
   const [swipeOffset, setSwipeOffset] = useState(0);
