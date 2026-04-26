@@ -158,33 +158,71 @@ const ChatRoom = () => {
     }
   }, [guidelinesAccepted, permission, requestPermission, notifPrefs.desktop]);
 
-  // Restore saved scroll position once messages load (WhatsApp-style "resume where you left off")
+  // Restore saved scroll position once messages load. We persist a *message index*
+  // (not raw pixels) so layout shifts (image loads, font swaps, height changes)
+  // don't drift the resume point.
   const didRestoreScrollRef = useRef(false);
   useEffect(() => {
     if (!messagesLoaded || !roomId || didRestoreScrollRef.current) return;
+    if (messages.length === 0) { didRestoreScrollRef.current = true; return; }
     didRestoreScrollRef.current = true;
+
     const viewport = scrollAreaRef.current?.querySelector(
       "[data-radix-scroll-area-viewport]"
     ) as HTMLElement | null;
     if (!viewport) return;
 
-    const savedRaw = localStorage.getItem(`julia-hali-scroll-${roomId}`);
-    const saved = savedRaw ? parseInt(savedRaw, 10) : NaN;
+    const savedRaw = localStorage.getItem(`julia-hali-scroll-idx-${roomId}`);
+    const savedIdx = savedRaw ? parseInt(savedRaw, 10) : NaN;
 
     requestAnimationFrame(() => {
-      if (!Number.isNaN(saved) && saved >= 0) {
-        // Clamp in case content is shorter now
-        const max = viewport.scrollHeight - viewport.clientHeight;
-        viewport.scrollTop = Math.min(saved, max);
-        const distanceFromBottom = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight;
-        isAtBottomRef.current = distanceFromBottom < 80;
-        setShowScrollBtn(distanceFromBottom > 150);
+      if (!Number.isNaN(savedIdx) && savedIdx >= 0 && savedIdx < messages.length) {
+        const target = viewport.querySelector<HTMLElement>(
+          `[data-msg-index="${savedIdx}"]`
+        );
+        if (target) {
+          // Position the saved message near the top of the viewport
+          viewport.scrollTop = Math.max(0, target.offsetTop - 12);
+        } else {
+          viewport.scrollTop = viewport.scrollHeight;
+        }
       } else {
         viewport.scrollTop = viewport.scrollHeight;
-        isAtBottomRef.current = true;
       }
+      const distanceFromBottom = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight;
+      isAtBottomRef.current = distanceFromBottom < 80;
+      setShowScrollBtn(distanceFromBottom > 150);
     });
-  }, [messagesLoaded, roomId]);
+  }, [messagesLoaded, roomId, messages.length]);
+
+  // Scroll anchoring: when new messages append while user is reading older ones,
+  // preserve their visual position (don't push content up).
+  const prevMessageCountRef = useRef(0);
+  const preAppendMetricsRef = useRef<{ scrollHeight: number; scrollTop: number } | null>(null);
+  useEffect(() => {
+    const viewport = scrollAreaRef.current?.querySelector(
+      "[data-radix-scroll-area-viewport]"
+    ) as HTMLElement | null;
+    if (!viewport) { prevMessageCountRef.current = messages.length; return; }
+
+    const prevCount = prevMessageCountRef.current;
+    const grew = messages.length > prevCount;
+
+    if (grew && !isAtBottomRef.current && preAppendMetricsRef.current) {
+      // After DOM updates, restore scrollTop so the visible message stays put.
+      const { scrollHeight: prevH, scrollTop: prevT } = preAppendMetricsRef.current;
+      requestAnimationFrame(() => {
+        const delta = viewport.scrollHeight - prevH;
+        if (delta > 0) viewport.scrollTop = prevT + delta;
+      });
+    }
+
+    prevMessageCountRef.current = messages.length;
+    preAppendMetricsRef.current = {
+      scrollHeight: viewport.scrollHeight,
+      scrollTop: viewport.scrollTop,
+    };
+  }, [messages]);
 
   useEffect(() => {
     const last = messages[messages.length - 1];
@@ -197,6 +235,26 @@ const ChatRoom = () => {
       setUnreadCount(0);
     } else if (isIncoming) {
       setUnreadCount((c) => c + 1);
+
+      // Foreground in-app toast (top of screen) so notifications "pop" like WhatsApp
+      // even when the tab is focused but user is scrolled up.
+      if (isWindowActive) {
+        const myNick = currentUser?.nickname;
+        const isMention = myNick && new RegExp(`@${myNick}\\b`, "i").test(last.text);
+        toast(
+          `${last.nickname}: ${last.text.slice(0, 80)}${last.text.length > 80 ? "…" : ""}`,
+          {
+            description: isMention ? "mentioned you" : `${room?.emoji ?? "💬"} ${room?.name ?? ""}`,
+            duration: isMention ? 6000 : 3500,
+            position: "top-center",
+            action: {
+              label: "View",
+              onClick: () => scrollToBottom(),
+            },
+          }
+        );
+      }
+
       if (!isWindowActive) {
         setBgMsgTrigger((t) => t + 1);
 
@@ -254,35 +312,58 @@ const ChatRoom = () => {
     titleFlashEnabled: notifPrefs.titleFlash,
   });
 
+  // Scroll listener: tracks bottom state + persists *message index* (debounced + rAF).
   useEffect(() => {
     const viewport = scrollAreaRef.current?.querySelector("[data-radix-scroll-area-viewport]") as HTMLElement | null;
     if (!viewport) return;
     let saveTimer: ReturnType<typeof setTimeout> | null = null;
-    const handleScroll = () => {
-      const { scrollTop, scrollHeight, clientHeight } = viewport;
-      const distanceFromBottom = scrollHeight - scrollTop - clientHeight;
-      const atBottom = distanceFromBottom < 80;
-      isAtBottomRef.current = atBottom;
-      setShowScrollBtn(distanceFromBottom > 150);
-      if (atBottom) setUnreadCount(0);
+    let rafId: number | null = null;
+    let pendingTop = viewport.scrollTop;
 
-      // Persist scroll position per room (debounced)
-      if (roomId && didRestoreScrollRef.current) {
-        if (saveTimer) clearTimeout(saveTimer);
-        saveTimer = setTimeout(() => {
-          // If at bottom, clear so next visit lands at bottom (latest)
-          if (atBottom) {
-            localStorage.removeItem(`julia-hali-scroll-${roomId}`);
-          } else {
-            localStorage.setItem(`julia-hali-scroll-${roomId}`, String(scrollTop));
-          }
-        }, 250);
+    const persistIndex = () => {
+      if (!roomId || !didRestoreScrollRef.current) return;
+      const atBottom = isAtBottomRef.current;
+      if (atBottom) {
+        localStorage.removeItem(`julia-hali-scroll-idx-${roomId}`);
+        return;
+      }
+      // Find the topmost visible message bubble and save its index.
+      const nodes = viewport.querySelectorAll<HTMLElement>("[data-msg-index]");
+      const viewportTop = viewport.scrollTop;
+      let topIdx = -1;
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        if (n.offsetTop + n.offsetHeight >= viewportTop) {
+          topIdx = parseInt(n.dataset.msgIndex || "-1", 10);
+          break;
+        }
+      }
+      if (topIdx >= 0) {
+        localStorage.setItem(`julia-hali-scroll-idx-${roomId}`, String(topIdx));
       }
     };
-    viewport.addEventListener("scroll", handleScroll);
+
+    const handleScroll = () => {
+      pendingTop = viewport.scrollTop;
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        const { scrollHeight, clientHeight } = viewport;
+        const distanceFromBottom = scrollHeight - pendingTop - clientHeight;
+        const atBottom = distanceFromBottom < 80;
+        isAtBottomRef.current = atBottom;
+        setShowScrollBtn(distanceFromBottom > 150);
+        if (atBottom) setUnreadCount(0);
+
+        if (saveTimer) clearTimeout(saveTimer);
+        saveTimer = setTimeout(persistIndex, 400);
+      });
+    };
+    viewport.addEventListener("scroll", handleScroll, { passive: true });
     return () => {
       viewport.removeEventListener("scroll", handleScroll);
       if (saveTimer) clearTimeout(saveTimer);
+      if (rafId !== null) cancelAnimationFrame(rafId);
     };
   }, [messagesLoaded, roomId]);
 
