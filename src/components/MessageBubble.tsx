@@ -289,6 +289,12 @@ export const MessageBubble = ({
               <span className="text-[10px] opacity-60 ml-auto whitespace-nowrap inline-flex items-center gap-1 translate-y-[1px]">
                 {formattedTime}
                 {message.edited_at && <span className="italic">edited</span>}
+                {isOwn && (
+                  <MessageStatus
+                    message={message}
+                    otherActiveCount={otherActiveCount}
+                  />
+                )}
               </span>
             </div>
           </div>
