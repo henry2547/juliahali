@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { formatMessageTime } from "@/utils/dateUtils";
 import { Reply, Flag, Eye, Check, CheckCheck, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -31,6 +31,8 @@ interface MessageBubbleProps {
   otherActiveCount?: number;
 }
 
+const SEEN_COOLDOWN_MS = 4000;
+
 const MessageStatus = ({
   message,
   otherActiveCount,
@@ -40,9 +42,31 @@ const MessageStatus = ({
 }) => {
   const isSending = message.id.startsWith("temp-");
   const ageMs = Date.now() - new Date(message.created_at).getTime();
-  // Treat as "seen" when at least one other person is online and the message
-  // has been on the wire long enough for them to have received it.
-  const isSeen = !isSending && otherActiveCount > 0 && ageMs > 1500;
+  const candidateSeen = !isSending && otherActiveCount > 0 && ageMs > 1500;
+
+  // Cooldown: once status changes, lock it for SEEN_COOLDOWN_MS to prevent flicker
+  const [displaySeen, setDisplaySeen] = useState(candidateSeen);
+  const lastChangeRef = useRef<number>(0);
+  const pendingRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (candidateSeen === displaySeen) return;
+    const now = Date.now();
+    const elapsed = now - lastChangeRef.current;
+    const wait = Math.max(0, SEEN_COOLDOWN_MS - elapsed);
+
+    if (pendingRef.current) clearTimeout(pendingRef.current);
+    pendingRef.current = setTimeout(() => {
+      setDisplaySeen(candidateSeen);
+      lastChangeRef.current = Date.now();
+    }, wait);
+
+    return () => {
+      if (pendingRef.current) clearTimeout(pendingRef.current);
+    };
+  }, [candidateSeen, displaySeen]);
+
+  const isSeen = displaySeen;
 
   if (isSending) {
     return (
