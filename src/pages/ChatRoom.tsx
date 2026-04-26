@@ -392,8 +392,23 @@ const ChatRoom = () => {
     setGuidelinesAccepted(true);
   };
 
+  const isInitialLoading = !room || !messagesLoaded;
+
   return (
     <div className="flex flex-col h-screen bg-chat-background">
+      {isInitialLoading && (
+        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-background/95 backdrop-blur-sm">
+          <div className="relative">
+            <div className="absolute inset-0 animate-ping rounded-full bg-primary/30" />
+            <div className="relative rounded-full bg-primary/10 p-5">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          </div>
+          <p className="text-sm text-muted-foreground animate-pulse">
+            {!room ? "Opening room…" : "Loading messages…"}
+          </p>
+        </div>
+      )}
       {!guidelinesAccepted && <CommunityGuidelines onAccept={handleAcceptGuidelines} />}
       <OnboardingTour enabled={guidelinesAccepted && messagesLoaded} />
 
