@@ -28,7 +28,45 @@ interface MessageBubbleProps {
   currentUserId: string;
   replyToMessage?: Message | null;
   onWhisperRequest?: (userId: string, nickname: string) => void;
+  otherActiveCount?: number;
 }
+
+const MessageStatus = ({
+  message,
+  otherActiveCount,
+}: {
+  message: Message;
+  otherActiveCount: number;
+}) => {
+  const isSending = message.id.startsWith("temp-");
+  const ageMs = Date.now() - new Date(message.created_at).getTime();
+  // Treat as "seen" when at least one other person is online and the message
+  // has been on the wire long enough for them to have received it.
+  const isSeen = !isSending && otherActiveCount > 0 && ageMs > 1500;
+
+  if (isSending) {
+    return (
+      <Clock
+        className="h-3 w-3 opacity-60"
+        aria-label="Sending"
+      />
+    );
+  }
+  if (isSeen) {
+    return (
+      <CheckCheck
+        className="h-3.5 w-3.5 text-sky-400"
+        aria-label="Seen"
+      />
+    );
+  }
+  return (
+    <Check
+      className="h-3 w-3 opacity-60"
+      aria-label="Sent"
+    />
+  );
+};
 
 const BLUR_THRESHOLD = 2;
 const WORDS_PER_MINUTE = 200;
