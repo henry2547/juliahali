@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback } from "react";
 import { formatMessageTime } from "@/utils/dateUtils";
-import { Reply, Flag, Eye } from "lucide-react";
+import { Reply, Flag, Eye, Check, CheckCheck, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ReactionPicker } from "@/components/ReactionPicker";
 import { MessageReactions } from "@/components/MessageReactions";
@@ -28,7 +28,45 @@ interface MessageBubbleProps {
   currentUserId: string;
   replyToMessage?: Message | null;
   onWhisperRequest?: (userId: string, nickname: string) => void;
+  otherActiveCount?: number;
 }
+
+const MessageStatus = ({
+  message,
+  otherActiveCount,
+}: {
+  message: Message;
+  otherActiveCount: number;
+}) => {
+  const isSending = message.id.startsWith("temp-");
+  const ageMs = Date.now() - new Date(message.created_at).getTime();
+  // Treat as "seen" when at least one other person is online and the message
+  // has been on the wire long enough for them to have received it.
+  const isSeen = !isSending && otherActiveCount > 0 && ageMs > 1500;
+
+  if (isSending) {
+    return (
+      <Clock
+        className="h-3 w-3 opacity-60"
+        aria-label="Sending"
+      />
+    );
+  }
+  if (isSeen) {
+    return (
+      <CheckCheck
+        className="h-3.5 w-3.5 text-sky-400"
+        aria-label="Seen"
+      />
+    );
+  }
+  return (
+    <Check
+      className="h-3 w-3 opacity-60"
+      aria-label="Sent"
+    />
+  );
+};
 
 const BLUR_THRESHOLD = 2;
 const WORDS_PER_MINUTE = 200;
@@ -76,6 +114,7 @@ export const MessageBubble = ({
   currentUserId,
   replyToMessage,
   onWhisperRequest,
+  otherActiveCount = 0,
 }: MessageBubbleProps) => {
   const [touchStart, setTouchStart] = useState(0);
   const [swipeOffset, setSwipeOffset] = useState(0);
@@ -250,6 +289,12 @@ export const MessageBubble = ({
               <span className="text-[10px] opacity-60 ml-auto whitespace-nowrap inline-flex items-center gap-1 translate-y-[1px]">
                 {formattedTime}
                 {message.edited_at && <span className="italic">edited</span>}
+                {isOwn && (
+                  <MessageStatus
+                    message={message}
+                    otherActiveCount={otherActiveCount}
+                  />
+                )}
               </span>
             </div>
           </div>
