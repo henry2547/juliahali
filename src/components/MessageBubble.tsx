@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback } from "react";
 import { formatMessageTime } from "@/utils/dateUtils";
-import { Reply, Flag, Eye } from "lucide-react";
+import { Reply, Flag, Eye, Check, CheckCheck, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ReactionPicker } from "@/components/ReactionPicker";
 import { MessageReactions } from "@/components/MessageReactions";
