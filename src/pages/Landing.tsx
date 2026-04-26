@@ -34,12 +34,10 @@ const Landing = () => {
           .eq("auth_uid", user.id)
           .maybeSingle();
         if (profile && !cancelled) {
-          const lastRoom = localStorage.getItem("julia-hali-last-room");
-          const target = lastRoom ? `/room/${lastRoom}` : "/rooms";
-          setRedirectTarget(lastRoom ? "your last room" : "rooms");
-          // Brief delay so the spinner is visible and feels intentional
+          // Always send returning users to the room picker so they can choose freshly.
+          setRedirectTarget("rooms");
           setTimeout(() => {
-            if (!cancelled) navigate(target, { replace: true });
+            if (!cancelled) navigate("/rooms", { replace: true });
           }, 600);
         } else if (!cancelled) {
           setIsCheckingSession(false);
@@ -97,10 +95,9 @@ const Landing = () => {
           .single();
 
         if (existingProfile) {
-          // Already has a profile, just go to rooms (or last room)
+          // Already has a profile — always send to the room picker.
           toast.success("Welcome back!");
-          const lastRoom = localStorage.getItem("julia-hali-last-room");
-          navigate(lastRoom ? `/room/${lastRoom}` : "/rooms");
+          navigate("/rooms");
           return;
         }
 
