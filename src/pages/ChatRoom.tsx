@@ -131,12 +131,14 @@ const ChatRoom = () => {
     const last = messages[messages.length - 1];
     const isIncoming = last && last.user_id !== currentUser?.id && !last.id.startsWith("temp-");
 
-    if (isAtBottomRef.current && !document.hidden) {
+    const isWindowActive = !document.hidden && document.hasFocus();
+
+    if (isAtBottomRef.current && isWindowActive) {
       scrollToBottom();
       setUnreadCount(0);
     } else if (isIncoming) {
       setUnreadCount((c) => c + 1);
-      if (document.hidden) {
+      if (!isWindowActive) {
         setBgMsgTrigger((t) => t + 1);
 
         // WhatsApp-style desktop notification with throttling (max 1 per 3s)
