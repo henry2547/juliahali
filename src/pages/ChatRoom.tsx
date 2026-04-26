@@ -255,8 +255,9 @@ const ChatRoom = () => {
   });
 
   useEffect(() => {
-    const viewport = scrollAreaRef.current?.querySelector("[data-radix-scroll-area-viewport]");
+    const viewport = scrollAreaRef.current?.querySelector("[data-radix-scroll-area-viewport]") as HTMLElement | null;
     if (!viewport) return;
+    let saveTimer: ReturnType<typeof setTimeout> | null = null;
     const handleScroll = () => {
       const { scrollTop, scrollHeight, clientHeight } = viewport;
       const distanceFromBottom = scrollHeight - scrollTop - clientHeight;
@@ -264,10 +265,26 @@ const ChatRoom = () => {
       isAtBottomRef.current = atBottom;
       setShowScrollBtn(distanceFromBottom > 150);
       if (atBottom) setUnreadCount(0);
+
+      // Persist scroll position per room (debounced)
+      if (roomId && didRestoreScrollRef.current) {
+        if (saveTimer) clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          // If at bottom, clear so next visit lands at bottom (latest)
+          if (atBottom) {
+            localStorage.removeItem(`julia-hali-scroll-${roomId}`);
+          } else {
+            localStorage.setItem(`julia-hali-scroll-${roomId}`, String(scrollTop));
+          }
+        }, 250);
+      }
     };
     viewport.addEventListener("scroll", handleScroll);
-    return () => viewport.removeEventListener("scroll", handleScroll);
-  }, [messagesLoaded]);
+    return () => {
+      viewport.removeEventListener("scroll", handleScroll);
+      if (saveTimer) clearTimeout(saveTimer);
+    };
+  }, [messagesLoaded, roomId]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
