@@ -3,7 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ArrowLeft, Send, Reply, X } from "lucide-react";
+import { ArrowLeft, Send, Reply, X, Loader2 } from "lucide-react";
 import { ChatSkeleton } from "@/components/ChatSkeleton";
 import { HelpDialog } from "@/components/HelpDialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -131,12 +131,14 @@ const ChatRoom = () => {
     const last = messages[messages.length - 1];
     const isIncoming = last && last.user_id !== currentUser?.id && !last.id.startsWith("temp-");
 
-    if (isAtBottomRef.current && !document.hidden) {
+    const isWindowActive = !document.hidden && document.hasFocus();
+
+    if (isAtBottomRef.current && isWindowActive) {
       scrollToBottom();
       setUnreadCount(0);
     } else if (isIncoming) {
       setUnreadCount((c) => c + 1);
-      if (document.hidden) {
+      if (!isWindowActive) {
         setBgMsgTrigger((t) => t + 1);
 
         // WhatsApp-style desktop notification with throttling (max 1 per 3s)
@@ -392,8 +394,23 @@ const ChatRoom = () => {
     setGuidelinesAccepted(true);
   };
 
+  const isInitialLoading = !room || !messagesLoaded;
+
   return (
     <div className="flex flex-col h-screen bg-chat-background">
+      {isInitialLoading && (
+        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-background/95 backdrop-blur-sm">
+          <div className="relative">
+            <div className="absolute inset-0 animate-ping rounded-full bg-primary/30" />
+            <div className="relative rounded-full bg-primary/10 p-5">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          </div>
+          <p className="text-sm text-muted-foreground animate-pulse">
+            {!room ? "Opening room…" : "Loading messages…"}
+          </p>
+        </div>
+      )}
       {!guidelinesAccepted && <CommunityGuidelines onAccept={handleAcceptGuidelines} />}
       <OnboardingTour enabled={guidelinesAccepted && messagesLoaded} />
 
