@@ -55,7 +55,14 @@ const ChatRoom = () => {
   const [room, setRoom] = useState<Room | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
-  const [messageText, setMessageText] = useState("");
+  const [messageText, setMessageText] = useState(() => {
+    if (typeof window === "undefined") return "";
+    try {
+      return localStorage.getItem(`julia-hali-draft-${roomId}`) || "";
+    } catch {
+      return "";
+    }
+  });
   const [isLoading, setIsLoading] = useState(false);
   const [messagesLoaded, setMessagesLoaded] = useState(false);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
