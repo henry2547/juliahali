@@ -90,6 +90,32 @@ const ChatRoom = () => {
     return localStorage.getItem("julia-hali-guidelines-accepted") === "true";
   });
 
+  // Reload draft when switching rooms
+  useEffect(() => {
+    if (!roomId) return;
+    try {
+      setMessageText(localStorage.getItem(`julia-hali-draft-${roomId}`) || "");
+    } catch {
+      setMessageText("");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roomId]);
+
+  // Debounced persistence of the draft per room
+  useEffect(() => {
+    if (!roomId) return;
+    const key = `julia-hali-draft-${roomId}`;
+    const t = setTimeout(() => {
+      try {
+        if (messageText) localStorage.setItem(key, messageText);
+        else localStorage.removeItem(key);
+      } catch {
+        /* ignore quota errors */
+      }
+    }, 250);
+    return () => clearTimeout(t);
+  }, [messageText, roomId]);
+
   const roomTheme = useMemo(() => getRoomTheme(room?.theme), [room?.theme]);
 
   // Debounce "others online" so rapid join/leave churn doesn't flicker
