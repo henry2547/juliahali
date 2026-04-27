@@ -93,7 +93,7 @@ const Rooms = () => {
       <header className="border-b bg-card/80 backdrop-blur-md sticky top-0 z-50">
         <div className="container mx-auto px-4 py-3 flex justify-between items-center">
           <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl font-bold text-primary truncate">Julia Hali</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-primary truncate">Julia</h1>
             {currentUser && (
               <p className="text-xs sm:text-sm text-muted-foreground truncate">Welcome, {currentUser.nickname}</p>
             )}

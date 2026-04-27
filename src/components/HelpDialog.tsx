@@ -46,8 +46,8 @@ const helpSections = [
     icon: BookOpen,
     items: [
       {
-        q: "How does Julia Hali work?",
-        a: "Julia Hali is a fully anonymous chat platform. When you first visit, choose a nickname. You can join themed rooms, send messages, and connect with others — no email or account required.",
+        q: "How does Julia work?",
+        a: "Julia is a fully anonymous chat platform. When you first visit, choose a nickname. You can join themed rooms, send messages, and connect with others — no email or account required.",
       },
       {
         q: "How long does my session last?",
@@ -218,7 +218,7 @@ export const HelpDialog = ({ open, onOpenChange }: HelpDialogProps) => {
         <DialogHeader className="px-4 sm:px-6 pt-4 sm:pt-6 pb-2">
           <DialogTitle className="text-lg sm:text-xl">Help & Guide</DialogTitle>
           <DialogDescription className="text-xs sm:text-sm">
-            Everything you need to know about Julia Hali
+            Everything you need to know about Julia
           </DialogDescription>
         </DialogHeader>
 
