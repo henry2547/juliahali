@@ -140,7 +140,7 @@ const Landing = () => {
           user_id: userData.id,
         });
 
-        toast.success("Welcome to Julia Hali!");
+        toast.success("Welcome to Julia!");
         navigate("/rooms");
         return;
       }
@@ -183,7 +183,7 @@ const Landing = () => {
         user_id: userData.id,
       });
 
-      toast.success("Welcome to Julia Hali!");
+      toast.success("Welcome to Julia!");
       navigate("/rooms");
     } catch (error) {
       console.error("Error joining:", error);
@@ -201,7 +201,7 @@ const Landing = () => {
           <div className="flex justify-center mb-4">
             <MessageCircle className="h-12 w-12 sm:h-16 sm:w-16 text-primary" />
           </div>
-          <CardTitle className="text-2xl sm:text-3xl font-bold">Julia Hali</CardTitle>
+          <CardTitle className="text-2xl sm:text-3xl font-bold">Julia</CardTitle>
           <CardDescription className="text-sm sm:text-base">
             Anonymous, safe, and supportive conversations
           </CardDescription>

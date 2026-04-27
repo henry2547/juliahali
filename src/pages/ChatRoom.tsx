@@ -55,7 +55,14 @@ const ChatRoom = () => {
   const [room, setRoom] = useState<Room | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
-  const [messageText, setMessageText] = useState("");
+  const [messageText, setMessageText] = useState(() => {
+    if (typeof window === "undefined") return "";
+    try {
+      return localStorage.getItem(`julia-hali-draft-${roomId}`) || "";
+    } catch {
+      return "";
+    }
+  });
   const [isLoading, setIsLoading] = useState(false);
   const [messagesLoaded, setMessagesLoaded] = useState(false);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
@@ -82,6 +89,32 @@ const ChatRoom = () => {
   const [guidelinesAccepted, setGuidelinesAccepted] = useState(() => {
     return localStorage.getItem("julia-hali-guidelines-accepted") === "true";
   });
+
+  // Reload draft when switching rooms
+  useEffect(() => {
+    if (!roomId) return;
+    try {
+      setMessageText(localStorage.getItem(`julia-hali-draft-${roomId}`) || "");
+    } catch {
+      setMessageText("");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roomId]);
+
+  // Debounced persistence of the draft per room
+  useEffect(() => {
+    if (!roomId) return;
+    const key = `julia-hali-draft-${roomId}`;
+    const t = setTimeout(() => {
+      try {
+        if (messageText) localStorage.setItem(key, messageText);
+        else localStorage.removeItem(key);
+      } catch {
+        /* ignore quota errors */
+      }
+    }, 250);
+    return () => clearTimeout(t);
+  }, [messageText, roomId]);
 
   const roomTheme = useMemo(() => getRoomTheme(room?.theme), [room?.theme]);
 
