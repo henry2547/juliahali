@@ -55,13 +55,17 @@ export const OfflineOverlay = () => {
 
   return (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-background p-6">
-      <div className="flex max-w-sm flex-col items-center text-center">
+      <div className="flex w-full max-w-sm flex-col items-center text-center">
         <img
           src={noInternet}
           alt="No internet connection"
-          className="w-full max-w-xs select-none"
+          width={768}
+          height={768}
+          loading="lazy"
+          className="h-auto w-48 select-none sm:w-64"
           draggable={false}
         />
+        <h2 className="mt-2 text-lg font-semibold">No internet connection</h2>
 
         <div className="mt-4 w-full rounded-2xl border border-border bg-muted/40 p-4 text-left">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
