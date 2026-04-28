@@ -81,8 +81,14 @@ export const DailyAffirmation = () => {
           <p className="text-xs uppercase tracking-widest text-muted-foreground font-semibold">
             Today's Affirmation
           </p>
+          <p className="text-[11px] font-mono tracking-wider text-muted-foreground">
+            {String(new Date().getMonth() + 1).padStart(2, "0")}/{String(new Date().getDate()).padStart(2, "0")}
+          </p>
           <p className="text-lg font-medium leading-relaxed text-foreground px-2">
             "{affirmation}"
+          </p>
+          <p className="text-xs italic text-muted-foreground -mt-1">
+            — By Julia Officials
           </p>
           <div className="flex items-center gap-3 mt-2">
             <Button
