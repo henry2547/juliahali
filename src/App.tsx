@@ -8,6 +8,7 @@ import Landing from "./pages/Landing";
 import Rooms from "./pages/Rooms";
 import ChatRoom from "./pages/ChatRoom";
 import NotFound from "./pages/NotFound";
+import OfflineOverlay from "./components/OfflineOverlay";
 
 const queryClient = new QueryClient();
 
@@ -17,6 +18,7 @@ const App = () => (
       <TooltipProvider>
         <Toaster />
         <Sonner />
+        <OfflineOverlay />
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Landing />} />
