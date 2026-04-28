@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { Check, X, WifiOff } from "lucide-react";
 import noInternet from "@/assets/no-internet.png";
 
 export const OfflineOverlay = () => {
@@ -6,12 +8,26 @@ export const OfflineOverlay = () => {
     typeof navigator !== "undefined" ? navigator.onLine : true
   );
   const [retrying, setRetrying] = useState(false);
+  const didMount = useRef(false);
 
   useEffect(() => {
-    const goOnline = () => setOnline(true);
-    const goOffline = () => setOnline(false);
+    const goOnline = () => {
+      setOnline(true);
+      toast.success("Back online", {
+        description: "Reconnected to Julia. You're all set.",
+        icon: <Check className="h-4 w-4" />,
+      });
+    };
+    const goOffline = () => {
+      setOnline(false);
+      toast.error("You're offline", {
+        description: "Check your connection to keep chatting.",
+        icon: <WifiOff className="h-4 w-4" />,
+      });
+    };
     window.addEventListener("online", goOnline);
     window.addEventListener("offline", goOffline);
+    didMount.current = true;
     return () => {
       window.removeEventListener("online", goOnline);
       window.removeEventListener("offline", goOffline);
@@ -21,7 +37,6 @@ export const OfflineOverlay = () => {
   const handleRetry = async () => {
     setRetrying(true);
     try {
-      // Try a lightweight request to confirm real connectivity
       await fetch(window.location.origin + "/manifest.json", {
         cache: "no-store",
       });
@@ -39,7 +54,7 @@ export const OfflineOverlay = () => {
   if (online) return null;
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-background p-6">
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-background p-6">
       <div className="flex max-w-sm flex-col items-center text-center">
         <img
           src={noInternet}
@@ -47,6 +62,31 @@ export const OfflineOverlay = () => {
           className="w-full max-w-xs select-none"
           draggable={false}
         />
+
+        <div className="mt-4 w-full rounded-2xl border border-border bg-muted/40 p-4 text-left">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            While you're offline
+          </p>
+          <ul className="space-y-1.5 text-sm">
+            <li className="flex items-start gap-2">
+              <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <span>Read messages already loaded on this device</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <span>Type and save drafts — they'll wait for you</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <X className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+              <span>Sending messages or joining rooms</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <X className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+              <span>New messages, reactions, or Whisper DMs</span>
+            </li>
+          </ul>
+        </div>
+
         <button
           onClick={handleRetry}
           disabled={retrying}
