@@ -43,7 +43,7 @@ const getDailyAffirmation = (): string => {
   return AFFIRMATIONS[Math.abs(hash) % AFFIRMATIONS.length];
 };
 
-export const DailyAffirmation = () => {
+export const DailyAffirmation = ({ senderUsername }: { senderUsername?: string }) => {
   const [open, setOpen] = useState(false);
   const [hearted, setHearted] = useState(false);
   const affirmation = getDailyAffirmation();
