@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Check, X, WifiOff } from "lucide-react";
-import noInternet from "@/assets/no-internet.png";
 
 export const OfflineOverlay = () => {
   const [online, setOnline] = useState(
@@ -56,15 +55,22 @@ export const OfflineOverlay = () => {
   return (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-background p-6">
       <div className="flex w-full max-w-sm flex-col items-center text-center">
-        <img
-          src={noInternet}
-          alt="No internet connection"
-          width={768}
-          height={768}
-          loading="lazy"
-          className="h-auto w-48 select-none sm:w-64"
-          draggable={false}
-        />
+        <div className="relative w-48 sm:w-64">
+          <div className="flex aspect-square w-full items-center justify-center rounded-full bg-muted/40">
+            <WifiOff className="h-20 w-20 text-muted-foreground/60 sm:h-24 sm:w-24" strokeWidth={1.5} />
+          </div>
+          <img
+            src="/images/no-internet.png"
+            alt=""
+            width={768}
+            height={768}
+            className="absolute inset-0 h-full w-full select-none object-contain"
+            draggable={false}
+            onError={(e) => {
+              (e.currentTarget as HTMLImageElement).style.display = "none";
+            }}
+          />
+        </div>
         <h2 className="mt-2 text-lg font-semibold">No internet connection</h2>
 
         <div className="mt-4 w-full rounded-2xl border border-border bg-muted/40 p-4 text-left">
