@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Check, X, WifiOff } from "lucide-react";
-import noInternet from "@/assets/no-internet.png";
 
 export const OfflineOverlay = () => {
   const [online, setOnline] = useState(
