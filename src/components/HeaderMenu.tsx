@@ -6,17 +6,62 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Menu, HelpCircle, Settings, Moon, Sun, ShieldAlert } from "lucide-react";
+import {
+  Menu,
+  HelpCircle,
+  Settings,
+  Moon,
+  Sun,
+  ShieldAlert,
+  Heart,
+  Info,
+  Share2,
+} from "lucide-react";
 import { useTheme } from "next-themes";
+import { toast } from "sonner";
 
 interface HeaderMenuProps {
   onShowHelp: () => void;
   onShowSettings?: () => void;
   showSettings?: boolean;
+  onShowSavedAffirmations?: () => void;
+  onShowAbout?: () => void;
 }
 
-export const HeaderMenu = ({ onShowHelp, onShowSettings, showSettings = false }: HeaderMenuProps) => {
+const INVITE_URL = "https://juliahali.lovable.app";
+const INVITE_TEXT =
+  "Join me on Julia Hali — a safe, anonymous space for supportive conversations. No signup, chats vanish after 3 days. ";
+
+export const HeaderMenu = ({
+  onShowHelp,
+  onShowSettings,
+  showSettings = false,
+  onShowSavedAffirmations,
+  onShowAbout,
+}: HeaderMenuProps) => {
   const { theme, setTheme } = useTheme();
+
+  const handleInvite = async () => {
+    const shareData = {
+      title: "Julia Hali",
+      text: INVITE_TEXT,
+      url: INVITE_URL,
+    };
+    try {
+      if (typeof navigator !== "undefined" && navigator.share) {
+        await navigator.share(shareData);
+        return;
+      }
+    } catch {
+      // user cancelled or share failed — fall through to clipboard
+    }
+    try {
+      await navigator.clipboard.writeText(`${INVITE_TEXT}${INVITE_URL}`);
+      toast.success("Invite link copied to clipboard");
+    } catch {
+      toast.error("Could not copy link. Try again.");
+    }
+  };
 
   return (
     <DropdownMenu>
@@ -25,11 +70,27 @@ export const HeaderMenu = ({ onShowHelp, onShowSettings, showSettings = false }:
           <Menu className="h-5 w-5" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48">
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuItem onClick={handleInvite}>
+          <Share2 className="h-4 w-4 mr-2" />
+          Invite a friend
+        </DropdownMenuItem>
+        {onShowSavedAffirmations && (
+          <DropdownMenuItem onClick={onShowSavedAffirmations}>
+            <Heart className="h-4 w-4 mr-2" />
+            Saved Affirmations
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onClick={onShowHelp}>
           <HelpCircle className="h-4 w-4 mr-2" />
           Help & Guide
         </DropdownMenuItem>
+        {onShowAbout && (
+          <DropdownMenuItem onClick={onShowAbout}>
+            <Info className="h-4 w-4 mr-2" />
+            About Us
+          </DropdownMenuItem>
+        )}
         {showSettings && onShowSettings && (
           <DropdownMenuItem onClick={onShowSettings}>
             <Settings className="h-4 w-4 mr-2" />
