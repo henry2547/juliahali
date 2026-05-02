@@ -13,6 +13,8 @@ import { getRoomTheme, getHeatLevel, HeatLevel } from "@/utils/roomThemes";
 import { useMentionBadges } from "@/hooks/useMentionBadges";
 import { cn } from "@/lib/utils";
 import { DailyAffirmation } from "@/components/DailyAffirmation";
+import { SavedAffirmationsDialog } from "@/components/SavedAffirmationsDialog";
+import { AboutDialog } from "@/components/AboutDialog";
 
 interface Room {
   id: string;
@@ -34,6 +36,8 @@ const Rooms = () => {
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [showSaved, setShowSaved] = useState(false);
+  const [showAbout, setShowAbout] = useState(false);
   const navigate = useNavigate();
   const { activeUsers } = useActiveUsers();
   const { mentionRooms, markRoomSeen } = useMentionBadges(currentUser?.nickname);
@@ -102,6 +106,8 @@ const Rooms = () => {
             onShowHelp={() => setShowHelp(true)}
             onShowSettings={() => setShowSettings(true)}
             showSettings
+            onShowSavedAffirmations={() => setShowSaved(true)}
+            onShowAbout={() => setShowAbout(true)}
           />
         </div>
       </header>
@@ -164,6 +170,8 @@ const Rooms = () => {
         onUserUpdate={setCurrentUser}
       />
       <HelpDialog open={showHelp} onOpenChange={setShowHelp} />
+      <SavedAffirmationsDialog open={showSaved} onOpenChange={setShowSaved} />
+      <AboutDialog open={showAbout} onOpenChange={setShowAbout} />
       <DailyAffirmation />
     </div>
   );
