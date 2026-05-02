@@ -98,7 +98,7 @@ export const DailyAffirmation = ({ senderUsername }: { senderUsername?: string }
           <p className="text-xs italic text-muted-foreground -mt-1">
             — By {senderUsername || "Julia Officials"}
           </p>
-          <div className="flex items-center gap-3 mt-2">
+          <div className="flex flex-wrap items-center justify-center gap-2 mt-2">
             <Button
               variant="ghost"
               size="sm"
@@ -110,6 +110,10 @@ export const DailyAffirmation = ({ senderUsername }: { senderUsername?: string }
             >
               <Heart className={cn("h-5 w-5", hearted && "fill-red-500")} />
               {hearted ? "Saved" : "Save"}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={handleShare} className="gap-2">
+              <Share2 className="h-5 w-5" />
+              Share
             </Button>
             <Button variant="outline" size="sm" onClick={handleClose}>
               Continue
