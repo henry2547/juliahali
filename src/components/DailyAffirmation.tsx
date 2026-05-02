@@ -1,8 +1,11 @@
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Heart, Sparkles, X } from "lucide-react";
+import { Heart, Sparkles, Share2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { saveAffirmation } from "@/utils/affirmationStorage";
+import { downloadAffirmationPng } from "@/utils/affirmationImage";
+import { toast } from "sonner";
 
 const AFFIRMATIONS = [
   "You are worthy of love and kindness — especially from yourself.",
@@ -28,7 +31,6 @@ const AFFIRMATIONS = [
 ];
 
 const STORAGE_KEY = "julia-hali-affirmation-date";
-const FAVORITES_KEY = "julia-hali-affirmation-favorites";
 
 const getTodayKey = () => new Date().toISOString().slice(0, 10);
 
@@ -65,11 +67,17 @@ export const DailyAffirmation = ({ senderUsername }: { senderUsername?: string }
 
   const handleHeart = () => {
     setHearted(true);
-    const favorites: string[] = JSON.parse(localStorage.getItem(FAVORITES_KEY) || "[]");
-    if (!favorites.includes(affirmation)) {
-      favorites.push(affirmation);
-      localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
-    }
+    saveAffirmation(affirmation, getTodayKey());
+    toast.success("Saved to your affirmations");
+  };
+
+  const handleShare = () => {
+    downloadAffirmationPng({
+      text: affirmation,
+      date: new Date().toLocaleDateString("en-US", { month: "long", day: "numeric" }),
+      author: senderUsername || "Julia Officials",
+    });
+    toast.success("Affirmation image downloaded");
   };
 
   return (
