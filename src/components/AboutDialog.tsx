@@ -137,22 +137,9 @@ export const AboutDialog = ({ open, onOpenChange }: Props) => {
               </Accordion>
             </section>
 
-            {/* Contact */}
-            <section className="pt-1">
-              <h3 className="font-semibold text-base mb-2">Contact</h3>
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <Mail className="h-4 w-4 text-primary" />
-                <a
-                  href="mailto:hello@juliahali.app"
-                  className="underline hover:text-foreground"
-                >
-                  hello@juliahali.app
-                </a>
-              </div>
-              <p className="text-xs text-muted-foreground mt-3">
-                Made with care by Julia Officials.
-              </p>
-            </section>
+            <p className="text-xs text-muted-foreground pt-1">
+              Made with care by Julia Officials.
+            </p>
           </div>
         </ScrollArea>
       </DialogContent>
