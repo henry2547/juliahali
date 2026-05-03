@@ -12,7 +12,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Heart, Shield, Clock, Users, Mail } from "lucide-react";
+import { Heart, Shield, Clock, Users } from "lucide-react";
 
 interface Props {
   open: boolean;
