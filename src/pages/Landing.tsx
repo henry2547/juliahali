@@ -104,7 +104,12 @@ const Landing = () => {
           .single();
 
         if (existingProfile) {
-          // Already has a profile — always send to the room picker.
+          // Already has a profile — ensure a local reclaim token exists for this device
+          if (!getReclaimToken(existingProfile.nickname)) {
+            const token = generateReclaimToken();
+            const { error: tokenError } = await supabase.rpc("set_reclaim_token", { p_token: token });
+            if (!tokenError) setReclaimToken(existingProfile.nickname, token);
+          }
           toast.success("Welcome back!");
           navigate("/rooms");
           return;
