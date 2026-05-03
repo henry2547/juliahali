@@ -316,6 +316,7 @@ export type Database = {
           id: string
           last_active: string | null
           nickname: string
+          reclaim_token_hash: string | null
         }
         Insert: {
           auth_uid: string
@@ -324,6 +325,7 @@ export type Database = {
           id?: string
           last_active?: string | null
           nickname: string
+          reclaim_token_hash?: string | null
         }
         Update: {
           auth_uid?: string
@@ -332,6 +334,7 @@ export type Database = {
           id?: string
           last_active?: string | null
           nickname?: string
+          reclaim_token_hash?: string | null
         }
         Relationships: []
       }
@@ -341,6 +344,11 @@ export type Database = {
     }
     Functions: {
       delete_expired_messages: { Args: never; Returns: undefined }
+      reclaim_nickname: {
+        Args: { p_nickname: string; p_token: string }
+        Returns: string
+      }
+      set_reclaim_token: { Args: { p_token: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never
