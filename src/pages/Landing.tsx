@@ -155,15 +155,42 @@ const Landing = () => {
       }
 
       // New user — check nickname availability
+      const trimmed = nickname.trim();
       const { data: existingNickname } = await supabase
         .from("active_nicknames")
         .select("*")
-        .eq("nickname", nickname.trim())
-        .single();
+        .eq("nickname", trimmed)
+        .maybeSingle();
 
+      // If nickname is taken, try to reclaim it with a local device token
       if (existingNickname) {
-        toast.error("This nickname is already taken. Please choose another.");
-        setIsLoading(false);
+        const localToken = getReclaimToken(trimmed);
+        if (!localToken) {
+          toast.error("This nickname is already taken. Please choose another.");
+          setIsLoading(false);
+          return;
+        }
+
+        // Sign in anonymously so we have an auth session to bind to
+        const { data: authData, error: authError } = await supabase.auth.signInAnonymously();
+        if (authError) throw authError;
+        if (!authData.user?.id) throw new Error("Failed to create anonymous session");
+
+        const { data: reclaimedId, error: reclaimError } = await supabase.rpc(
+          "reclaim_nickname",
+          { p_nickname: trimmed, p_token: localToken }
+        );
+
+        if (reclaimError || !reclaimedId) {
+          // Token didn't match — sign back out so we don't leave an orphan session
+          await supabase.auth.signOut();
+          toast.error("This nickname is already taken. Please choose another.");
+          setIsLoading(false);
+          return;
+        }
+
+        toast.success("Welcome back!");
+        navigate("/rooms");
         return;
       }
 
@@ -179,7 +206,7 @@ const Landing = () => {
         .from("users")
         .insert({
           auth_uid: authUid,
-          nickname: nickname.trim(),
+          nickname: trimmed,
         })
         .select()
         .single();
@@ -188,9 +215,16 @@ const Landing = () => {
 
       // Lock the nickname
       await supabase.from("active_nicknames").insert({
-        nickname: nickname.trim(),
+        nickname: trimmed,
         user_id: userData.id,
       });
+
+      // Issue a local reclaim token so this device can log back in as this nickname
+      const token = generateReclaimToken();
+      const { error: tokenError } = await supabase.rpc("set_reclaim_token", { p_token: token });
+      if (!tokenError) {
+        setReclaimToken(trimmed, token);
+      }
 
       toast.success("Welcome to Julia!");
       navigate("/rooms");
