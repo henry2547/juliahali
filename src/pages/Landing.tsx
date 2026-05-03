@@ -9,6 +9,7 @@ import { Shield, MessageCircle, Clock, Users, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { InstallAppButton } from "@/components/InstallAppButton";
+import { getReclaimToken, setReclaimToken, generateReclaimToken } from "@/utils/reclaimToken";
 
 const Landing = () => {
   const [nickname, setNickname] = useState("");
