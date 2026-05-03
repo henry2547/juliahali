@@ -113,13 +113,18 @@ export const HeaderMenu = ({
         <DropdownMenuSeparator />
         <DropdownMenuItem
           className="text-destructive focus:text-destructive"
-          onSelect={() => {
+          onSelect={async () => {
+            try {
+              await supabase.auth.signOut();
+            } catch {
+              // ignore
+            }
             const keysToRemove = Object.keys(localStorage).filter(
               (k) => k.startsWith("julia-hali") || k.startsWith("sb-")
             );
             keysToRemove.forEach((k) => localStorage.removeItem(k));
             sessionStorage.clear();
-            window.location.replace("https://www.google.com");
+            window.location.replace("/");
           }}
         >
           <ShieldAlert className="h-4 w-4 mr-2" />
