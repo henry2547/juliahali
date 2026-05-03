@@ -10,7 +10,9 @@ export const PanicButton = () => {
       // ignore
     }
     const keysToRemove = Object.keys(localStorage).filter(
-      (k) => k.startsWith("julia-hali") || k.startsWith("sb-")
+      (k) =>
+        (k.startsWith("julia-hali") && !k.startsWith("julia-hali-reclaim:")) ||
+        k.startsWith("sb-")
     );
     keysToRemove.forEach((k) => localStorage.removeItem(k));
     sessionStorage.clear();
