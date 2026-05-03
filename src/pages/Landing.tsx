@@ -18,6 +18,14 @@ const Landing = () => {
   const [redirectTarget, setRedirectTarget] = useState<string | null>(null);
   const navigate = useNavigate();
 
+  // Show logout toast if Quick Exit just ran
+  useEffect(() => {
+    if (sessionStorage.getItem("julia-hali-just-logged-out")) {
+      sessionStorage.removeItem("julia-hali-just-logged-out");
+      toast.success("You've been logged out");
+    }
+  }, []);
+
   // Auto-redirect to rooms if user already has an active session + profile
   useEffect(() => {
     let cancelled = false;

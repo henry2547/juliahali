@@ -125,6 +125,7 @@ export const HeaderMenu = ({
             );
             keysToRemove.forEach((k) => localStorage.removeItem(k));
             sessionStorage.clear();
+            sessionStorage.setItem("julia-hali-just-logged-out", "1");
             window.location.replace("/");
           }}
         >
