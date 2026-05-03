@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 interface HeaderMenuProps {
   onShowHelp: () => void;
