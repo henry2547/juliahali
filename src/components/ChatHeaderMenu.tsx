@@ -9,6 +9,7 @@ import {
 import { Menu, HelpCircle, Search, Users, Moon, Sun, ShieldAlert } from "lucide-react";
 import { WhisperInbox } from "@/components/WhisperInbox";
 import { useTheme } from "next-themes";
+import { supabase } from "@/integrations/supabase/client";
 
 interface ChatHeaderMenuProps {
   onShowHelp: () => void;
