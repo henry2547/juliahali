@@ -84,10 +84,13 @@ export const ChatHeaderMenu = ({
                 // ignore
               }
               const keysToRemove = Object.keys(localStorage).filter(
-                (k) => k.startsWith("julia-hali") || k.startsWith("sb-")
+                (k) =>
+                  (k.startsWith("julia-hali") && !k.startsWith("julia-hali-reclaim:")) ||
+                  k.startsWith("sb-")
               );
               keysToRemove.forEach((k) => localStorage.removeItem(k));
               sessionStorage.clear();
+              sessionStorage.setItem("julia-hali-just-logged-out", "1");
               window.location.replace("/");
             }}
           >
