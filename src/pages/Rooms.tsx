@@ -178,6 +178,8 @@ const Rooms = () => {
       <HelpDialog open={showHelp} onOpenChange={setShowHelp} />
       <SavedAffirmationsDialog open={showSaved} onOpenChange={setShowSaved} />
       <AboutDialog open={showAbout} onOpenChange={setShowAbout} />
+      <BookmarksDialog open={showBookmarks} onOpenChange={setShowBookmarks} />
+      <DeleteAccountDialog open={showDelete} onOpenChange={setShowDelete} />
       <DailyAffirmation />
     </div>
   );
