@@ -19,9 +19,12 @@ const Landing = () => {
   const [redirectTarget, setRedirectTarget] = useState<string | null>(null);
   const navigate = useNavigate();
 
-  // Show logout toast if Quick Exit just ran
+  // Show logout/deleted toast if Quick Exit or account deletion just ran
   useEffect(() => {
-    if (sessionStorage.getItem("julia-hali-just-logged-out")) {
+    if (sessionStorage.getItem("julia-hali-account-deleted")) {
+      sessionStorage.removeItem("julia-hali-account-deleted");
+      toast.success("Your account has been deleted");
+    } else if (sessionStorage.getItem("julia-hali-just-logged-out")) {
       sessionStorage.removeItem("julia-hali-just-logged-out");
       toast.success("You've been logged out");
     }
