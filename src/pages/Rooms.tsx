@@ -15,6 +15,8 @@ import { cn } from "@/lib/utils";
 import { DailyAffirmation } from "@/components/DailyAffirmation";
 import { SavedAffirmationsDialog } from "@/components/SavedAffirmationsDialog";
 import { AboutDialog } from "@/components/AboutDialog";
+import { BookmarksDialog } from "@/components/BookmarksDialog";
+import { DeleteAccountDialog } from "@/components/DeleteAccountDialog";
 
 interface Room {
   id: string;
@@ -38,6 +40,8 @@ const Rooms = () => {
   const [showHelp, setShowHelp] = useState(false);
   const [showSaved, setShowSaved] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
+  const [showBookmarks, setShowBookmarks] = useState(false);
+  const [showDelete, setShowDelete] = useState(false);
   const navigate = useNavigate();
   const { activeUsers } = useActiveUsers();
   const { mentionRooms, markRoomSeen } = useMentionBadges(currentUser?.nickname);
@@ -108,6 +112,8 @@ const Rooms = () => {
             showSettings
             onShowSavedAffirmations={() => setShowSaved(true)}
             onShowAbout={() => setShowAbout(true)}
+            onShowBookmarks={() => setShowBookmarks(true)}
+            onShowDeleteAccount={() => setShowDelete(true)}
           />
         </div>
       </header>
@@ -172,6 +178,8 @@ const Rooms = () => {
       <HelpDialog open={showHelp} onOpenChange={setShowHelp} />
       <SavedAffirmationsDialog open={showSaved} onOpenChange={setShowSaved} />
       <AboutDialog open={showAbout} onOpenChange={setShowAbout} />
+      <BookmarksDialog open={showBookmarks} onOpenChange={setShowBookmarks} />
+      <DeleteAccountDialog open={showDelete} onOpenChange={setShowDelete} />
       <DailyAffirmation />
     </div>
   );

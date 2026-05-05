@@ -1,12 +1,13 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { formatMessageTime } from "@/utils/dateUtils";
-import { Reply, Flag, Eye, Check, CheckCheck, Clock } from "lucide-react";
+import { Reply, Flag, Eye, Check, CheckCheck, Clock, Bookmark } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ReactionPicker } from "@/components/ReactionPicker";
 import { MessageReactions } from "@/components/MessageReactions";
 import { ReportDialog } from "@/components/ReportDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { isBookmarked, toggleBookmark } from "@/utils/bookmarks";
 
 interface Message {
   id: string;
@@ -29,6 +30,8 @@ interface MessageBubbleProps {
   replyToMessage?: Message | null;
   onWhisperRequest?: (userId: string, nickname: string) => void;
   otherActiveCount?: number;
+  roomId?: string;
+  roomName?: string;
 }
 
 const SEEN_COOLDOWN_MS = 4000;
@@ -139,6 +142,8 @@ export const MessageBubble = ({
   replyToMessage,
   onWhisperRequest,
   otherActiveCount = 0,
+  roomId,
+  roomName,
 }: MessageBubbleProps) => {
   const [touchStart, setTouchStart] = useState(0);
   const [swipeOffset, setSwipeOffset] = useState(0);
@@ -146,6 +151,8 @@ export const MessageBubble = ({
   const [reactionRefreshKey, setReactionRefreshKey] = useState(0);
   const [showReportDialog, setShowReportDialog] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const [bookmarked, setBookmarked] = useState(() => isBookmarked(message.id));
+  const isDeletedAuthor = message.nickname === "Julia user" || message.is_deleted;
   const bubbleRef = useRef<HTMLDivElement>(null);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -280,16 +287,25 @@ export const MessageBubble = ({
             )}
 
             {!isOwn && (
-              <button
-                className="text-xs font-semibold text-primary mb-1 hover:underline cursor-pointer"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onWhisperRequest?.(message.user_id, message.nickname);
-                }}
-                title={`Send whisper to ${message.nickname}`}
-              >
-                {message.nickname}
-              </button>
+              isDeletedAuthor ? (
+                <span
+                  className="text-xs font-semibold text-destructive mb-1 inline-block"
+                  title="This account was deleted"
+                >
+                  Julia user (deleted)
+                </span>
+              ) : (
+                <button
+                  className="text-xs font-semibold text-primary mb-1 hover:underline cursor-pointer"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onWhisperRequest?.(message.user_id, message.nickname);
+                  }}
+                  title={`Send whisper to ${message.nickname}`}
+                >
+                  {message.nickname}
+                </button>
+              )
             )}
             
             {replyToMessage && (
@@ -307,8 +323,8 @@ export const MessageBubble = ({
             )}
             
             <div className="flex flex-wrap items-end gap-x-2">
-              <p className={cn("text-sm break-words whitespace-pre-wrap leading-5 inline", isBlurred && "blur-md")}>
-                {renderMessageText(message.text)}
+              <p className={cn("text-sm break-words whitespace-pre-wrap leading-5 inline", isBlurred && "blur-md", message.is_deleted && "italic opacity-70")}>
+                {message.is_deleted ? "message removed" : renderMessageText(message.text)}
               </p>
               <span className="text-[10px] opacity-60 ml-auto whitespace-nowrap inline-flex items-center gap-1 translate-y-[1px]">
                 {formattedTime}
@@ -323,11 +339,45 @@ export const MessageBubble = ({
             </div>
           </div>
 
+          {/* Bookmark button — both own and other, hide for sending/deleted */}
+          {!message.id.startsWith("temp-") && !message.is_deleted && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                const now = toggleBookmark({
+                  id: message.id,
+                  text: message.text,
+                  nickname: message.nickname,
+                  roomId: roomId || "",
+                  roomName,
+                  savedAt: new Date().toISOString(),
+                });
+                setBookmarked(now);
+                toast.success(now ? "Saved to bookmarks" : "Removed from bookmarks");
+              }}
+              className={cn(
+                "absolute -top-2 transition-opacity bg-card border rounded-full p-1 shadow-sm hover:bg-primary/10",
+                isOwn ? "-left-2" : "-right-2",
+                bookmarked
+                  ? "opacity-100"
+                  : "opacity-0 group-hover:opacity-100"
+              )}
+              title={bookmarked ? "Remove bookmark" : "Bookmark message"}
+            >
+              <Bookmark
+                className={cn(
+                  "h-3 w-3",
+                  bookmarked ? "fill-primary text-primary" : "text-muted-foreground hover:text-primary"
+                )}
+              />
+            </button>
+          )}
+
           {/* Report button - visible on hover for non-own messages */}
-          {!isOwn && !message.id.startsWith("temp-") && (
+          {!isOwn && !message.id.startsWith("temp-") && !isDeletedAuthor && (
             <button
               onClick={(e) => { e.stopPropagation(); setShowReportDialog(true); }}
-              className="absolute -top-2 -right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-card border rounded-full p-1 shadow-sm hover:bg-destructive/10"
+              className="absolute -bottom-2 -right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-card border rounded-full p-1 shadow-sm hover:bg-destructive/10"
               title="Report message"
             >
               <Flag className="h-3 w-3 text-muted-foreground hover:text-destructive" />

@@ -16,6 +16,8 @@ import {
   Heart,
   Info,
   Share2,
+  Bookmark,
+  UserX,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
@@ -27,6 +29,8 @@ interface HeaderMenuProps {
   showSettings?: boolean;
   onShowSavedAffirmations?: () => void;
   onShowAbout?: () => void;
+  onShowBookmarks?: () => void;
+  onShowDeleteAccount?: () => void;
 }
 
 const INVITE_URL = "https://juliahali.lovable.app";
@@ -39,6 +43,8 @@ export const HeaderMenu = ({
   showSettings = false,
   onShowSavedAffirmations,
   onShowAbout,
+  onShowBookmarks,
+  onShowDeleteAccount,
 }: HeaderMenuProps) => {
   const { theme, setTheme } = useTheme();
 
@@ -82,6 +88,12 @@ export const HeaderMenu = ({
             Saved Affirmations
           </DropdownMenuItem>
         )}
+        {onShowBookmarks && (
+          <DropdownMenuItem onClick={onShowBookmarks}>
+            <Bookmark className="h-4 w-4 mr-2" />
+            Saved Messages
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onClick={onShowHelp}>
           <HelpCircle className="h-4 w-4 mr-2" />
           Help & Guide
@@ -112,6 +124,15 @@ export const HeaderMenu = ({
           {theme === "dark" ? "Light Mode" : "Dark Mode"}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
+        {onShowDeleteAccount && (
+          <DropdownMenuItem
+            className="text-destructive focus:text-destructive"
+            onClick={onShowDeleteAccount}
+          >
+            <UserX className="h-4 w-4 mr-2" />
+            Delete Account
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem
           className="text-destructive focus:text-destructive"
           onSelect={async () => {

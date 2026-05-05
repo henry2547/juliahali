@@ -709,6 +709,8 @@ const ChatRoom = () => {
                       replyToMessage={getReplyToMessage(message.reply_to)}
                       onWhisperRequest={whisper.sendRequest}
                       otherActiveCount={stableOtherCount}
+                      roomId={roomId}
+                      roomName={room?.name}
                     />
                   </div>
                 );
