@@ -40,6 +40,8 @@ const Rooms = () => {
   const [showHelp, setShowHelp] = useState(false);
   const [showSaved, setShowSaved] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
+  const [showBookmarks, setShowBookmarks] = useState(false);
+  const [showDelete, setShowDelete] = useState(false);
   const navigate = useNavigate();
   const { activeUsers } = useActiveUsers();
   const { mentionRooms, markRoomSeen } = useMentionBadges(currentUser?.nickname);
