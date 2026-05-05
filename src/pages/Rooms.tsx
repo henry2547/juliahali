@@ -15,6 +15,8 @@ import { cn } from "@/lib/utils";
 import { DailyAffirmation } from "@/components/DailyAffirmation";
 import { SavedAffirmationsDialog } from "@/components/SavedAffirmationsDialog";
 import { AboutDialog } from "@/components/AboutDialog";
+import { BookmarksDialog } from "@/components/BookmarksDialog";
+import { DeleteAccountDialog } from "@/components/DeleteAccountDialog";
 
 interface Room {
   id: string;
