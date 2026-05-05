@@ -323,8 +323,8 @@ export const MessageBubble = ({
             )}
             
             <div className="flex flex-wrap items-end gap-x-2">
-              <p className={cn("text-sm break-words whitespace-pre-wrap leading-5 inline", isBlurred && "blur-md")}>
-                {renderMessageText(message.text)}
+              <p className={cn("text-sm break-words whitespace-pre-wrap leading-5 inline", isBlurred && "blur-md", message.is_deleted && "italic opacity-70")}>
+                {message.is_deleted ? "message removed" : renderMessageText(message.text)}
               </p>
               <span className="text-[10px] opacity-60 ml-auto whitespace-nowrap inline-flex items-center gap-1 translate-y-[1px]">
                 {formattedTime}
