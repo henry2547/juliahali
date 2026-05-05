@@ -64,7 +64,7 @@ export const BookmarksDialog = ({ open, onOpenChange }: Props) => {
                 <p className="break-words whitespace-pre-wrap leading-5">{b.text}</p>
                 <p className="text-[10px] text-muted-foreground mt-1">
                   {b.roomName ? `${b.roomName} · ` : ""}
-                  {formatMessageTime(b.savedAt)}
+                  {formatMessageTime(new Date(b.savedAt))}
                 </p>
               </div>
             ))}
