@@ -3,7 +3,7 @@ import {
   generateReclaimToken,
   setReclaimToken,
   getReclaimToken,
-} from "../utils/reclaimToken";
+} from "@/utils/reclaimToken";
 
 describe("reclaimToken", () => {
   beforeEach(() => {
