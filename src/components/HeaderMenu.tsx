@@ -88,6 +88,12 @@ export const HeaderMenu = ({
             Saved Affirmations
           </DropdownMenuItem>
         )}
+        {onShowBookmarks && (
+          <DropdownMenuItem onClick={onShowBookmarks}>
+            <Bookmark className="h-4 w-4 mr-2" />
+            Saved Messages
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onClick={onShowHelp}>
           <HelpCircle className="h-4 w-4 mr-2" />
           Help & Guide
