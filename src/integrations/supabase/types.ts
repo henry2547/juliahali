@@ -314,6 +314,7 @@ export type Database = {
           created_at: string
           expires_at: string
           id: string
+          is_deleted: boolean
           last_active: string | null
           nickname: string
           reclaim_token_hash: string | null
@@ -323,6 +324,7 @@ export type Database = {
           created_at?: string
           expires_at?: string
           id?: string
+          is_deleted?: boolean
           last_active?: string | null
           nickname: string
           reclaim_token_hash?: string | null
@@ -332,6 +334,7 @@ export type Database = {
           created_at?: string
           expires_at?: string
           id?: string
+          is_deleted?: boolean
           last_active?: string | null
           nickname?: string
           reclaim_token_hash?: string | null
@@ -343,6 +346,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      delete_account: { Args: never; Returns: undefined }
       delete_expired_messages: { Args: never; Returns: undefined }
       reclaim_nickname: {
         Args: { p_nickname: string; p_token: string }
