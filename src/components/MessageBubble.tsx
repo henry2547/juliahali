@@ -142,6 +142,8 @@ export const MessageBubble = ({
   replyToMessage,
   onWhisperRequest,
   otherActiveCount = 0,
+  roomId,
+  roomName,
 }: MessageBubbleProps) => {
   const [touchStart, setTouchStart] = useState(0);
   const [swipeOffset, setSwipeOffset] = useState(0);
@@ -149,6 +151,8 @@ export const MessageBubble = ({
   const [reactionRefreshKey, setReactionRefreshKey] = useState(0);
   const [showReportDialog, setShowReportDialog] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const [bookmarked, setBookmarked] = useState(() => isBookmarked(message.id));
+  const isDeletedAuthor = message.nickname === "Julia user" || message.is_deleted;
   const bubbleRef = useRef<HTMLDivElement>(null);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
