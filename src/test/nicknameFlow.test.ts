@@ -7,7 +7,7 @@
  * and the `reclaim_nickname` / `set_reclaim_token` RPCs.
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { createHash, webcrypto } from "node:crypto";
+import { createHash } from "node:crypto";
 
 // ---- In-memory backend ----
 interface ServerUser {
