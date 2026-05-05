@@ -339,11 +339,45 @@ export const MessageBubble = ({
             </div>
           </div>
 
+          {/* Bookmark button — both own and other, hide for sending/deleted */}
+          {!message.id.startsWith("temp-") && !message.is_deleted && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                const now = toggleBookmark({
+                  id: message.id,
+                  text: message.text,
+                  nickname: message.nickname,
+                  roomId: roomId || "",
+                  roomName,
+                  savedAt: new Date().toISOString(),
+                });
+                setBookmarked(now);
+                toast.success(now ? "Saved to bookmarks" : "Removed from bookmarks");
+              }}
+              className={cn(
+                "absolute -top-2 transition-opacity bg-card border rounded-full p-1 shadow-sm hover:bg-primary/10",
+                isOwn ? "-left-2" : "-right-2",
+                bookmarked
+                  ? "opacity-100"
+                  : "opacity-0 group-hover:opacity-100"
+              )}
+              title={bookmarked ? "Remove bookmark" : "Bookmark message"}
+            >
+              <Bookmark
+                className={cn(
+                  "h-3 w-3",
+                  bookmarked ? "fill-primary text-primary" : "text-muted-foreground hover:text-primary"
+                )}
+              />
+            </button>
+          )}
+
           {/* Report button - visible on hover for non-own messages */}
-          {!isOwn && !message.id.startsWith("temp-") && (
+          {!isOwn && !message.id.startsWith("temp-") && !isDeletedAuthor && (
             <button
               onClick={(e) => { e.stopPropagation(); setShowReportDialog(true); }}
-              className="absolute -top-2 -right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-card border rounded-full p-1 shadow-sm hover:bg-destructive/10"
+              className="absolute -bottom-2 -right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-card border rounded-full p-1 shadow-sm hover:bg-destructive/10"
               title="Report message"
             >
               <Flag className="h-3 w-3 text-muted-foreground hover:text-destructive" />
