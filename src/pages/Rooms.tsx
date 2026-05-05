@@ -112,6 +112,8 @@ const Rooms = () => {
             showSettings
             onShowSavedAffirmations={() => setShowSaved(true)}
             onShowAbout={() => setShowAbout(true)}
+            onShowBookmarks={() => setShowBookmarks(true)}
+            onShowDeleteAccount={() => setShowDelete(true)}
           />
         </div>
       </header>
