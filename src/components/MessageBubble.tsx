@@ -1,12 +1,13 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { formatMessageTime } from "@/utils/dateUtils";
-import { Reply, Flag, Eye, Check, CheckCheck, Clock } from "lucide-react";
+import { Reply, Flag, Eye, Check, CheckCheck, Clock, Bookmark } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ReactionPicker } from "@/components/ReactionPicker";
 import { MessageReactions } from "@/components/MessageReactions";
 import { ReportDialog } from "@/components/ReportDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { isBookmarked, toggleBookmark } from "@/utils/bookmarks";
 
 interface Message {
   id: string;
