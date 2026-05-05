@@ -16,6 +16,8 @@ import {
   Heart,
   Info,
   Share2,
+  Bookmark,
+  UserX,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
@@ -27,6 +29,8 @@ interface HeaderMenuProps {
   showSettings?: boolean;
   onShowSavedAffirmations?: () => void;
   onShowAbout?: () => void;
+  onShowBookmarks?: () => void;
+  onShowDeleteAccount?: () => void;
 }
 
 const INVITE_URL = "https://juliahali.lovable.app";
@@ -39,6 +43,8 @@ export const HeaderMenu = ({
   showSettings = false,
   onShowSavedAffirmations,
   onShowAbout,
+  onShowBookmarks,
+  onShowDeleteAccount,
 }: HeaderMenuProps) => {
   const { theme, setTheme } = useTheme();
 
