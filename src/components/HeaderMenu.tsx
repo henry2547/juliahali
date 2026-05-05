@@ -124,6 +124,15 @@ export const HeaderMenu = ({
           {theme === "dark" ? "Light Mode" : "Dark Mode"}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
+        {onShowDeleteAccount && (
+          <DropdownMenuItem
+            className="text-destructive focus:text-destructive"
+            onClick={onShowDeleteAccount}
+          >
+            <UserX className="h-4 w-4 mr-2" />
+            Delete Account
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem
           className="text-destructive focus:text-destructive"
           onSelect={async () => {
