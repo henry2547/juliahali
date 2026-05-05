@@ -30,6 +30,8 @@ interface MessageBubbleProps {
   replyToMessage?: Message | null;
   onWhisperRequest?: (userId: string, nickname: string) => void;
   otherActiveCount?: number;
+  roomId?: string;
+  roomName?: string;
 }
 
 const SEEN_COOLDOWN_MS = 4000;
