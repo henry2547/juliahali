@@ -190,27 +190,17 @@ const makeClient = () => {
           },
           delete: () => {
             const filters: Array<[string, string]> = [];
-            const chain: any = {
-              eq: (c: string, v: string) => {
-                filters.push([c, v]);
-                return chain;
-              },
-              then: undefined,
+            const exec = () => {
+              server.bookmarks = server.bookmarks.filter(
+                (b) => !filters.every(([c, v]) => (b as any)[c] === v)
+              );
+              return { error: null };
             };
-            // Make awaitable by exposing a thenable-like flush
-            return new Proxy(chain, {
-              get(target, prop) {
-                if (prop === "then") {
-                  return (resolve: any) => {
-                    server.bookmarks = server.bookmarks.filter((b) =>
-                      !filters.every(([c, v]) => (b as any)[c] === v)
-                    );
-                    resolve({ error: null });
-                  };
-                }
-                return target[prop];
-              },
-            });
+            const chain: any = {
+              eq(c: string, v: string) { filters.push([c, v]); return chain; },
+              then(onFulfilled: any) { return Promise.resolve(exec()).then(onFulfilled); },
+            };
+            return chain;
           },
         };
       }
