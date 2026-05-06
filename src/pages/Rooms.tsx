@@ -17,6 +17,7 @@ import { SavedAffirmationsDialog } from "@/components/SavedAffirmationsDialog";
 import { AboutDialog } from "@/components/AboutDialog";
 import { BookmarksDialog } from "@/components/BookmarksDialog";
 import { DeleteAccountDialog } from "@/components/DeleteAccountDialog";
+import { syncBookmarksFromServer } from "@/utils/bookmarks";
 
 interface Room {
   id: string;
@@ -63,6 +64,8 @@ const Rooms = () => {
 
     if (!userData) { navigate("/"); return; }
     setCurrentUser(userData);
+    // Pull saved messages from any other device the user has reclaimed from.
+    void syncBookmarksFromServer();
   };
 
   const loadRooms = async () => {

@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Bookmark, Trash2 } from "lucide-react";
-import { getBookmarks, removeBookmark, type Bookmark as BookmarkT } from "@/utils/bookmarks";
+import { getBookmarks, removeBookmark, syncBookmarksFromServer, type Bookmark as BookmarkT } from "@/utils/bookmarks";
 import { formatMessageTime } from "@/utils/dateUtils";
 
 interface Props {
@@ -20,7 +20,10 @@ export const BookmarksDialog = ({ open, onOpenChange }: Props) => {
   const [items, setItems] = useState<BookmarkT[]>([]);
 
   useEffect(() => {
-    if (open) setItems(getBookmarks());
+    if (!open) return;
+    setItems(getBookmarks());
+    // Refresh from server in case another device added something.
+    void syncBookmarksFromServer().then((merged) => setItems(merged));
   }, [open]);
 
   const handleRemove = (id: string) => {
