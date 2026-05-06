@@ -8,6 +8,7 @@ import Landing from "./pages/Landing";
 import Rooms from "./pages/Rooms";
 import ChatRoom from "./pages/ChatRoom";
 import NotFound from "./pages/NotFound";
+import Moderation from "./pages/Moderation";
 import OfflineOverlay from "./components/OfflineOverlay";
 
 const queryClient = new QueryClient();
@@ -24,6 +25,7 @@ const App = () => (
             <Route path="/" element={<Landing />} />
             <Route path="/rooms" element={<Rooms />} />
             <Route path="/room/:roomId" element={<ChatRoom />} />
+            <Route path="/moderation" element={<Moderation />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
