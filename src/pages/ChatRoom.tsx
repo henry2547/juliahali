@@ -757,33 +757,44 @@ const ChatRoom = () => {
 
       {/* Input */}
       <div className="border-t p-2 sm:p-4 bg-card relative">
-        <MentionSuggest
-          suggestions={mentionSuggestions}
-          onSelect={handleMentionSelect}
-          visible={mentionQuery !== null}
-        />
-        <div data-tour="input" className="flex gap-2 max-w-4xl mx-auto">
-          <Input
-            placeholder="Type a message... (use @ to mention)"
-            value={messageText}
-            onChange={handleInputChange}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && mentionQuery === null) {
-                handleSendMessage();
-              }
-            }}
-            disabled={isLoading}
-            className="flex-1 text-sm"
-          />
-          <Button
-            size="icon"
-            onClick={handleSendMessage}
-            disabled={isLoading || !messageText.trim()}
-            className="bg-primary hover:bg-primary/90 flex-shrink-0"
-          >
-            <Send className="h-4 w-4" />
-          </Button>
-        </div>
+        {currentUser?.is_deleted ? (
+          <div className="max-w-4xl mx-auto rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-center">
+            <p className="text-sm font-medium text-destructive">Access restricted</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              You can no longer send messages. A moderator has restricted this account.
+            </p>
+          </div>
+        ) : (
+          <>
+            <MentionSuggest
+              suggestions={mentionSuggestions}
+              onSelect={handleMentionSelect}
+              visible={mentionQuery !== null}
+            />
+            <div data-tour="input" className="flex gap-2 max-w-4xl mx-auto">
+              <Input
+                placeholder="Type a message... (use @ to mention)"
+                value={messageText}
+                onChange={handleInputChange}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && mentionQuery === null) {
+                    handleSendMessage();
+                  }
+                }}
+                disabled={isLoading}
+                className="flex-1 text-sm"
+              />
+              <Button
+                size="icon"
+                onClick={handleSendMessage}
+                disabled={isLoading || !messageText.trim()}
+                className="bg-primary hover:bg-primary/90 flex-shrink-0"
+              >
+                <Send className="h-4 w-4" />
+              </Button>
+            </div>
+          </>
+        )}
       </div>
       <HelpDialog open={showHelp} onOpenChange={setShowHelp} />
       {/* Whisper Chat Overlay */}
