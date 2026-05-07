@@ -427,6 +427,23 @@ const ChatRoom = () => {
 
     if (!userData) { navigate("/"); return; }
     setCurrentUser(userData);
+
+    // Live-watch this user's profile for bans (is_deleted flips to true)
+    const banChannel = supabase
+      .channel(`user-ban-${userData.id}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "users", filter: `id=eq.${userData.id}` },
+        (payload) => {
+          const next = payload.new as any;
+          setCurrentUser((prev: any) => (prev ? { ...prev, ...next } : prev));
+          if (next?.is_deleted) {
+            toast.error("Your account has been restricted by a moderator.");
+          }
+        }
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(banChannel); };
   };
 
   const loadRoom = async () => {
