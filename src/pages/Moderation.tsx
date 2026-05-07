@@ -66,7 +66,47 @@ const Moderation = () => {
   };
 
   useEffect(() => {
-    if (isMod) void loadFlagged();
+    if (!isMod) return;
+    void loadFlagged();
+
+    const channel = supabase
+      .channel("mod-dashboard")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "messages" },
+        (payload) => {
+          const next = (payload.new ?? payload.old) as FlaggedMessage | undefined;
+          if (!next) return;
+          setMessages((prev) => {
+            if (payload.eventType === "DELETE") {
+              return prev.filter((m) => m.id !== next.id);
+            }
+            const idx = prev.findIndex((m) => m.id === next.id);
+            const merged = { ...(prev[idx] ?? {}), ...next } as FlaggedMessage;
+            if ((merged.report_count ?? 0) <= 0) {
+              return idx >= 0 ? prev.filter((m) => m.id !== next.id) : prev;
+            }
+            if (idx >= 0) {
+              const copy = [...prev];
+              copy[idx] = merged;
+              return copy;
+            }
+            return [merged, ...prev];
+          });
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "message_reports" },
+        () => {
+          void loadFlagged();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [isMod]);
 
   const handleSignIn = async (e: React.FormEvent) => {
