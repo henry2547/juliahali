@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -6,8 +6,22 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { ShieldCheck, Trash2, Ban, Flag, RefreshCw, LogOut } from "lucide-react";
+import {
+  ShieldCheck,
+  Trash2,
+  Ban,
+  Flag,
+  RefreshCw,
+  LogOut,
+  Users,
+  MessageSquare,
+  Activity,
+  Undo2,
+  Search,
+  CircleDot,
+} from "lucide-react";
 import { formatMessageTime } from "@/utils/dateUtils";
 
 interface FlaggedMessage {
@@ -21,6 +35,49 @@ interface FlaggedMessage {
   is_deleted: boolean;
 }
 
+interface UserRow {
+  id: string;
+  nickname: string;
+  is_deleted: boolean;
+  last_active: string | null;
+  created_at: string;
+  expires_at: string;
+}
+
+const StatCard = ({
+  icon: Icon,
+  label,
+  value,
+  tone = "primary",
+}: {
+  icon: any;
+  label: string;
+  value: number | string;
+  tone?: "primary" | "destructive" | "success" | "muted";
+}) => {
+  const toneClass = {
+    primary: "from-primary/15 to-primary/5 text-primary",
+    destructive: "from-destructive/15 to-destructive/5 text-destructive",
+    success: "from-emerald-500/15 to-emerald-500/5 text-emerald-600 dark:text-emerald-400",
+    muted: "from-muted to-muted/40 text-foreground",
+  }[tone];
+  return (
+    <Card className="overflow-hidden border-border/60">
+      <CardContent className={`p-4 bg-gradient-to-br ${toneClass}`}>
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-xs uppercase tracking-wide opacity-80">{label}</p>
+            <p className="text-2xl font-bold mt-1 text-foreground">{value}</p>
+          </div>
+          <div className="rounded-full p-2 bg-background/60">
+            <Icon className="h-5 w-5" />
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
 const Moderation = () => {
   const navigate = useNavigate();
   const [authChecked, setAuthChecked] = useState(false);
@@ -28,8 +85,13 @@ const Moderation = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [signingIn, setSigningIn] = useState(false);
+  const [tab, setTab] = useState("overview");
   const [messages, setMessages] = useState<FlaggedMessage[]>([]);
+  const [users, setUsers] = useState<UserRow[]>([]);
   const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState("");
+  const [onlineCount, setOnlineCount] = useState(0);
+  const [totalMessages, setTotalMessages] = useState(0);
 
   const checkRole = async () => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -42,7 +104,7 @@ const Moderation = () => {
       .from("user_roles")
       .select("role")
       .eq("user_id", user.id)
-      .eq("role", "moderator")
+      .in("role", ["moderator", "admin"])
       .maybeSingle();
     setIsMod(!!data);
     setAuthChecked(true);
@@ -53,21 +115,50 @@ const Moderation = () => {
   }, []);
 
   const loadFlagged = async () => {
-    setLoading(true);
     const { data, error } = await supabase
       .from("messages")
       .select("id, text, nickname, user_id, room_id, created_at, report_count, is_deleted")
       .gt("report_count", 0)
       .order("report_count", { ascending: false })
-      .limit(100);
+      .limit(200);
     if (error) toast.error("Failed to load flagged messages");
     else setMessages((data ?? []) as FlaggedMessage[]);
+  };
+
+  const loadUsers = async () => {
+    const { data, error } = await supabase
+      .from("users")
+      .select("id, nickname, is_deleted, last_active, created_at, expires_at")
+      .order("last_active", { ascending: false, nullsFirst: false })
+      .limit(500);
+    if (error) toast.error("Failed to load users");
+    else setUsers((data ?? []) as UserRow[]);
+  };
+
+  const loadStats = async () => {
+    const { count: msgCount } = await supabase
+      .from("messages")
+      .select("*", { count: "exact", head: true })
+      .eq("is_deleted", false);
+    setTotalMessages(msgCount ?? 0);
+    const since = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    const { count: onlineC } = await supabase
+      .from("users")
+      .select("*", { count: "exact", head: true })
+      .gte("last_active", since)
+      .eq("is_deleted", false);
+    setOnlineCount(onlineC ?? 0);
+  };
+
+  const refreshAll = async () => {
+    setLoading(true);
+    await Promise.all([loadFlagged(), loadUsers(), loadStats()]);
     setLoading(false);
   };
 
   useEffect(() => {
     if (!isMod) return;
-    void loadFlagged();
+    void refreshAll();
 
     const channel = supabase
       .channel("mod-dashboard")
@@ -78,9 +169,7 @@ const Moderation = () => {
           const next = (payload.new ?? payload.old) as FlaggedMessage | undefined;
           if (!next) return;
           setMessages((prev) => {
-            if (payload.eventType === "DELETE") {
-              return prev.filter((m) => m.id !== next.id);
-            }
+            if (payload.eventType === "DELETE") return prev.filter((m) => m.id !== next.id);
             const idx = prev.findIndex((m) => m.id === next.id);
             const merged = { ...(prev[idx] ?? {}), ...next } as FlaggedMessage;
             if ((merged.report_count ?? 0) <= 0) {
@@ -93,19 +182,40 @@ const Moderation = () => {
             }
             return [merged, ...prev];
           });
+          if (payload.eventType === "INSERT") {
+            setTotalMessages((c) => c + 1);
+          }
         }
       )
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "message_reports" },
-        () => {
-          void loadFlagged();
+        () => { void loadFlagged(); }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "users" },
+        (payload) => {
+          const next = (payload.new ?? payload.old) as UserRow | undefined;
+          if (!next) return;
+          setUsers((prev) => {
+            const idx = prev.findIndex((u) => u.id === next.id);
+            if (payload.eventType === "DELETE") return prev.filter((u) => u.id !== next.id);
+            if (idx >= 0) {
+              const copy = [...prev];
+              copy[idx] = { ...copy[idx], ...next };
+              return copy;
+            }
+            return [next, ...prev];
+          });
         }
       )
       .subscribe();
 
+    const statsTimer = setInterval(loadStats, 15000);
     return () => {
       supabase.removeChannel(channel);
+      clearInterval(statsTimer);
     };
   }, [isMod]);
 
@@ -132,23 +242,31 @@ const Moderation = () => {
     const { error } = await supabase.rpc("mod_soft_delete_message", { p_message_id: id });
     if (error) return toast.error(error.message);
     toast.success("Message removed");
-    setMessages((m) => m.map((x) => (x.id === id ? { ...x, is_deleted: true, text: "" } : x)));
   };
-
   const dismiss = async (id: string) => {
     const { error } = await supabase.rpc("mod_dismiss_reports", { p_message_id: id });
     if (error) return toast.error(error.message);
     toast.success("Reports cleared");
-    setMessages((m) => m.filter((x) => x.id !== id));
   };
-
-  const ban = async (userId: string) => {
-    if (!confirm("Ban this user? Their account will be deleted and nickname freed.")) return;
+  const ban = async (userId: string, nickname?: string) => {
+    if (!confirm(`Ban ${nickname ?? "user"}? Their account will be deleted and nickname freed.`)) return;
     const { error } = await supabase.rpc("mod_ban_user", { p_user_id: userId });
     if (error) return toast.error(error.message);
     toast.success("User banned");
-    void loadFlagged();
   };
+  const unban = async (userId: string, nickname?: string) => {
+    const { error } = await supabase.rpc("mod_unban_user", { p_user_id: userId });
+    if (error) return toast.error(error.message);
+    toast.success(`${nickname ?? "User"} restored`);
+  };
+
+  const bannedUsers = useMemo(() => users.filter((u) => u.is_deleted), [users]);
+  const flaggedCount = messages.filter((m) => !m.is_deleted).length;
+  const filteredUsers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return users;
+    return users.filter((u) => u.nickname.toLowerCase().includes(q));
+  }, [users, search]);
 
   if (!authChecked) {
     return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Loading…</div>;
@@ -156,14 +274,14 @@ const Moderation = () => {
 
   if (!isMod) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-primary/5 via-background to-accent/5">
-        <Card className="w-full max-w-sm">
+      <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-primary/10 via-background to-accent/10">
+        <Card className="w-full max-w-sm border-border/60 shadow-xl backdrop-blur">
           <CardHeader className="text-center">
-            <div className="mx-auto mb-2 rounded-full bg-primary/10 p-3 w-fit">
+            <div className="mx-auto mb-2 rounded-2xl bg-primary/10 p-3 w-fit">
               <ShieldCheck className="h-7 w-7 text-primary" />
             </div>
-            <CardTitle>Moderator Sign In</CardTitle>
-            <CardDescription>Restricted area for trusted moderators only.</CardDescription>
+            <CardTitle>Admin · Moderator</CardTitle>
+            <CardDescription>Restricted area for trusted staff only.</CardDescription>
           </CardHeader>
           <CardContent>
             <form className="space-y-3" onSubmit={handleSignIn}>
@@ -178,9 +296,6 @@ const Moderation = () => {
               <Button type="submit" className="w-full" disabled={signingIn}>
                 {signingIn ? "Signing in…" : "Sign in"}
               </Button>
-              <p className="text-[11px] text-muted-foreground text-center">
-                Need access? Contact an admin to grant the moderator role.
-              </p>
             </form>
           </CardContent>
         </Card>
@@ -189,15 +304,23 @@ const Moderation = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-gradient-to-b from-background to-muted/30">
       <header className="sticky top-0 z-10 border-b bg-background/80 backdrop-blur">
-        <div className="max-w-4xl mx-auto flex items-center justify-between p-3">
+        <div className="max-w-6xl mx-auto flex items-center justify-between p-3">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-primary" />
-            <h1 className="font-semibold">Moderation Panel</h1>
+            <div className="rounded-xl bg-primary/10 p-1.5">
+              <ShieldCheck className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <h1 className="font-semibold leading-none">Admin Dashboard</h1>
+              <p className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
+                <CircleDot className="h-2.5 w-2.5 text-emerald-500 animate-pulse" />
+                Live · synced in real time
+              </p>
+            </div>
           </div>
           <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon" onClick={loadFlagged} title="Refresh">
+            <Button variant="ghost" size="icon" onClick={refreshAll} title="Refresh">
               <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             </Button>
             <Button variant="ghost" size="icon" onClick={handleSignOut} title="Sign out">
@@ -207,58 +330,135 @@ const Moderation = () => {
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto p-3 space-y-2">
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="text-sm font-medium text-muted-foreground">
-            Flagged messages ({messages.length})
-          </h2>
+      <main className="max-w-6xl mx-auto p-3 sm:p-4 space-y-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <StatCard icon={Activity} label="Online now" value={onlineCount} tone="success" />
+          <StatCard icon={MessageSquare} label="Messages" value={totalMessages} tone="primary" />
+          <StatCard icon={Flag} label="Flagged" value={flaggedCount} tone="destructive" />
+          <StatCard icon={Ban} label="Banned" value={bannedUsers.length} tone="muted" />
         </div>
 
-        {messages.length === 0 ? (
-          <p className="text-center text-sm text-muted-foreground py-12">
-            Nothing flagged. ✨
-          </p>
-        ) : (
-          messages.map((m) => (
-            <Card key={m.id} className={m.is_deleted ? "opacity-60" : ""}>
-              <CardContent className="p-3 space-y-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 text-xs">
-                      <span className="font-semibold">{m.nickname}</span>
-                      <Badge variant="destructive" className="h-5 gap-1 px-1.5">
-                        <Flag className="h-3 w-3" />
-                        {m.report_count}
-                      </Badge>
-                      {m.is_deleted && <Badge variant="outline">removed</Badge>}
-                      <span className="text-muted-foreground">
-                        {formatMessageTime(new Date(m.created_at))}
-                      </span>
-                    </div>
-                    <p className="text-sm mt-1 break-words whitespace-pre-wrap">
-                      {m.is_deleted ? <span className="italic opacity-70">message removed</span> : m.text}
-                    </p>
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList className="grid grid-cols-3 w-full max-w-md">
+            <TabsTrigger value="overview"><Flag className="h-4 w-4 mr-1" />Reports</TabsTrigger>
+            <TabsTrigger value="users"><Users className="h-4 w-4 mr-1" />Users</TabsTrigger>
+            <TabsTrigger value="banned"><Ban className="h-4 w-4 mr-1" />Banned</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="overview" className="space-y-2 mt-3">
+            {messages.length === 0 ? (
+              <Card><CardContent className="py-12 text-center text-sm text-muted-foreground">
+                Nothing flagged. Community is quiet ✨
+              </CardContent></Card>
+            ) : messages.map((m) => (
+              <Card key={m.id} className={`transition-all ${m.is_deleted ? "opacity-60" : "hover:shadow-md"}`}>
+                <CardContent className="p-3 space-y-2">
+                  <div className="flex items-center gap-2 text-xs flex-wrap">
+                    <span className="font-semibold">{m.nickname}</span>
+                    <Badge variant="destructive" className="h-5 gap-1 px-1.5">
+                      <Flag className="h-3 w-3" />{m.report_count}
+                    </Badge>
+                    {m.is_deleted && <Badge variant="outline">removed</Badge>}
+                    <span className="text-muted-foreground ml-auto">
+                      {formatMessageTime(new Date(m.created_at))}
+                    </span>
                   </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button size="sm" variant="outline" onClick={() => dismiss(m.id)}>
-                    Dismiss reports
-                  </Button>
-                  {!m.is_deleted && (
-                    <Button size="sm" variant="secondary" onClick={() => softDelete(m.id)}>
-                      <Trash2 className="h-3.5 w-3.5 mr-1" />
-                      Remove message
+                  <p className="text-sm break-words whitespace-pre-wrap">
+                    {m.is_deleted ? <span className="italic opacity-70">message removed</span> : m.text}
+                  </p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <Button size="sm" variant="outline" onClick={() => dismiss(m.id)}>Dismiss</Button>
+                    {!m.is_deleted && (
+                      <Button size="sm" variant="secondary" onClick={() => softDelete(m.id)}>
+                        <Trash2 className="h-3.5 w-3.5 mr-1" />Remove
+                      </Button>
+                    )}
+                    <Button size="sm" variant="destructive" onClick={() => ban(m.user_id, m.nickname)}>
+                      <Ban className="h-3.5 w-3.5 mr-1" />Ban
                     </Button>
-                  )}
-                  <Button size="sm" variant="destructive" onClick={() => ban(m.user_id)}>
-                    <Ban className="h-3.5 w-3.5 mr-1" />
-                    Ban user
-                  </Button>
-                </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </TabsContent>
+
+          <TabsContent value="users" className="space-y-2 mt-3">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search nickname…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+            <Card>
+              <CardContent className="p-0 divide-y">
+                {filteredUsers.length === 0 && (
+                  <p className="text-center text-sm text-muted-foreground py-8">No users found.</p>
+                )}
+                {filteredUsers.map((u) => {
+                  const isOnline =
+                    u.last_active && Date.now() - new Date(u.last_active).getTime() < 5 * 60 * 1000;
+                  return (
+                    <div key={u.id} className="flex items-center justify-between p-3 hover:bg-muted/40">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className={`font-medium text-sm ${u.is_deleted ? "text-destructive line-through" : ""}`}>
+                            {u.nickname}
+                          </span>
+                          {isOnline && !u.is_deleted && (
+                            <span className="flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400">
+                              <CircleDot className="h-2 w-2" /> online
+                            </span>
+                          )}
+                          {u.is_deleted && <Badge variant="destructive" className="h-4 text-[10px]">banned</Badge>}
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">
+                          last active {u.last_active ? formatMessageTime(new Date(u.last_active)) : "—"}
+                        </p>
+                      </div>
+                      {u.is_deleted ? (
+                        <Button size="sm" variant="outline" onClick={() => unban(u.id, u.nickname)}>
+                          <Undo2 className="h-3.5 w-3.5 mr-1" />Unban
+                        </Button>
+                      ) : (
+                        <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive"
+                          onClick={() => ban(u.id, u.nickname)}>
+                          <Ban className="h-3.5 w-3.5 mr-1" />Ban
+                        </Button>
+                      )}
+                    </div>
+                  );
+                })}
               </CardContent>
             </Card>
-          ))
-        )}
+          </TabsContent>
+
+          <TabsContent value="banned" className="space-y-2 mt-3">
+            <Card>
+              <CardContent className="p-0 divide-y">
+                {bannedUsers.length === 0 ? (
+                  <p className="text-center text-sm text-muted-foreground py-8">
+                    No banned users right now.
+                  </p>
+                ) : bannedUsers.map((u) => (
+                  <div key={u.id} className="flex items-center justify-between p-3 hover:bg-muted/40">
+                    <div>
+                      <p className="font-medium text-sm text-destructive line-through">{u.nickname}</p>
+                      <p className="text-[11px] text-muted-foreground">
+                        banned · last active {u.last_active ? formatMessageTime(new Date(u.last_active)) : "—"}
+                      </p>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={() => unban(u.id, u.nickname)}>
+                      <Undo2 className="h-3.5 w-3.5 mr-1" />Unban
+                    </Button>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </main>
     </div>
   );
