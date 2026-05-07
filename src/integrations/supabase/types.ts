@@ -422,6 +422,7 @@ export type Database = {
         Args: { p_message_id: string }
         Returns: undefined
       }
+      mod_unban_user: { Args: { p_user_id: string }; Returns: undefined }
       reclaim_nickname: {
         Args: { p_nickname: string; p_token: string }
         Returns: string

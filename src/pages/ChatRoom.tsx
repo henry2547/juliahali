@@ -436,10 +436,16 @@ const ChatRoom = () => {
         { event: "UPDATE", schema: "public", table: "users", filter: `id=eq.${userData.id}` },
         (payload) => {
           const next = payload.new as any;
-          setCurrentUser((prev: any) => (prev ? { ...prev, ...next } : prev));
-          if (next?.is_deleted) {
-            toast.error("Your account has been restricted by a moderator.");
-          }
+          setCurrentUser((prev: any) => {
+            const wasRestricted = !!prev?.is_deleted;
+            const nowRestricted = !!next?.is_deleted;
+            if (!wasRestricted && nowRestricted) {
+              toast.error("Your account has been restricted by a moderator.");
+            } else if (wasRestricted && !nowRestricted) {
+              toast.success("A moderator has restored your access. Welcome back!");
+            }
+            return prev ? { ...prev, ...next } : prev;
+          });
         }
       )
       .subscribe();
