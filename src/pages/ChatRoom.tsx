@@ -630,7 +630,7 @@ const ChatRoom = () => {
   const isInitialLoading = !room || !messagesLoaded;
 
   if (currentUser?.is_deleted) {
-    return <BannedScreen />;
+    return <BannedScreen reason={currentUser?.ban_reason} until={currentUser?.ban_until} />;
   }
 
   return (

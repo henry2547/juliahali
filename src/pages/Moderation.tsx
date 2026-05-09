@@ -249,17 +249,39 @@ const Moderation = () => {
     toast.success("Reports cleared");
   };
   const ban = async (userId: string, nickname?: string) => {
-    if (!confirm(`Ban ${nickname ?? "user"}? Their account will be deleted and nickname freed.`)) return;
-    const { error } = await supabase.rpc("mod_ban_user", { p_user_id: userId });
+    const reasonRaw = window.prompt(
+      `Ban ${nickname ?? "user"}?\n\nReason code (harassment, spam, hate, nsfw, impersonation, other) — leave blank to skip:`,
+      "other"
+    );
+    if (reasonRaw === null) return; // cancel
+    const reason = reasonRaw.trim().toLowerCase() || null;
+    const hoursRaw = window.prompt("Ban duration in hours (blank = permanent):", "24");
+    if (hoursRaw === null) return;
+    const hours = hoursRaw.trim() === "" ? null : Number(hoursRaw);
+    const until =
+      hours && Number.isFinite(hours) && hours > 0
+        ? new Date(Date.now() + hours * 3_600_000).toISOString()
+        : null;
+
+    const { error } = await supabase.rpc("mod_ban_user", {
+      p_user_id: userId,
+      p_reason: reason,
+      p_until: until,
+    } as any);
     if (error) return toast.error(error.message);
+
     // Real-time severance: instantly tell the user's open tabs to flip to the Banned screen.
     try {
       const ch = supabase.channel("user-events");
       await ch.subscribe();
-      await ch.send({ type: "broadcast", event: "FORCE_EXIT", payload: { targetUid: userId } });
+      await ch.send({
+        type: "broadcast",
+        event: "FORCE_EXIT",
+        payload: { targetUid: userId, reason, until },
+      });
       setTimeout(() => supabase.removeChannel(ch), 1000);
     } catch { /* non-fatal — DB UPDATE listener still picks it up */ }
-    toast.success("User banned");
+    toast.success(`User banned${until ? ` until ${new Date(until).toLocaleString()}` : " permanently"}`);
   };
   const unban = async (userId: string, nickname?: string) => {
     const { error } = await supabase.rpc("mod_unban_user", { p_user_id: userId });
