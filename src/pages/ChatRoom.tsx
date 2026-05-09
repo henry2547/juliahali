@@ -28,6 +28,7 @@ import { ScrollToBottom } from "@/components/ScrollToBottom";
 import { useBackgroundNotifier } from "@/hooks/useBackgroundNotifier";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useNotificationPrefs } from "@/hooks/useNotificationPrefs";
+import BannedScreen from "@/components/BannedScreen";
 
 interface Message {
   id: string;
@@ -449,7 +450,22 @@ const ChatRoom = () => {
         }
       )
       .subscribe();
-    return () => { supabase.removeChannel(banChannel); };
+
+    // Real-time severance: listen for moderator force-exit broadcasts
+    const forceExitChannel = supabase
+      .channel("user-events")
+      .on("broadcast", { event: "FORCE_EXIT" }, (msg) => {
+        const targetId = (msg.payload as any)?.targetUid;
+        if (targetId && targetId === userData.id) {
+          setCurrentUser((prev: any) => (prev ? { ...prev, is_deleted: true } : prev));
+        }
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(banChannel);
+      supabase.removeChannel(forceExitChannel);
+    };
   };
 
   const loadRoom = async () => {
@@ -608,6 +624,10 @@ const ChatRoom = () => {
   };
 
   const isInitialLoading = !room || !messagesLoaded;
+
+  if (currentUser?.is_deleted) {
+    return <BannedScreen />;
+  }
 
   return (
     <div className="flex flex-col h-screen bg-chat-background">
