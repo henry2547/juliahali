@@ -625,6 +625,10 @@ const ChatRoom = () => {
 
   const isInitialLoading = !room || !messagesLoaded;
 
+  if (currentUser?.is_deleted) {
+    return <BannedScreen />;
+  }
+
   return (
     <div className="flex flex-col h-screen bg-chat-background">
       {isInitialLoading && (

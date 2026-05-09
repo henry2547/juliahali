@@ -252,6 +252,13 @@ const Moderation = () => {
     if (!confirm(`Ban ${nickname ?? "user"}? Their account will be deleted and nickname freed.`)) return;
     const { error } = await supabase.rpc("mod_ban_user", { p_user_id: userId });
     if (error) return toast.error(error.message);
+    // Real-time severance: instantly tell the user's open tabs to flip to the Banned screen.
+    try {
+      const ch = supabase.channel("user-events");
+      await ch.subscribe();
+      await ch.send({ type: "broadcast", event: "FORCE_EXIT", payload: { targetUid: userId } });
+      setTimeout(() => supabase.removeChannel(ch), 1000);
+    } catch { /* non-fatal — DB UPDATE listener still picks it up */ }
     toast.success("User banned");
   };
   const unban = async (userId: string, nickname?: string) => {
