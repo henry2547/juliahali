@@ -368,6 +368,8 @@ export type Database = {
       users: {
         Row: {
           auth_uid: string
+          ban_reason: string | null
+          ban_until: string | null
           created_at: string
           expires_at: string
           id: string
@@ -378,6 +380,8 @@ export type Database = {
         }
         Insert: {
           auth_uid: string
+          ban_reason?: string | null
+          ban_until?: string | null
           created_at?: string
           expires_at?: string
           id?: string
@@ -388,6 +392,8 @@ export type Database = {
         }
         Update: {
           auth_uid?: string
+          ban_reason?: string | null
+          ban_until?: string | null
           created_at?: string
           expires_at?: string
           id?: string
@@ -413,7 +419,12 @@ export type Database = {
         }
         Returns: boolean
       }
-      mod_ban_user: { Args: { p_user_id: string }; Returns: undefined }
+      mod_ban_user:
+        | { Args: { p_user_id: string }; Returns: undefined }
+        | {
+            Args: { p_reason?: string; p_until?: string; p_user_id: string }
+            Returns: undefined
+          }
       mod_dismiss_reports: {
         Args: { p_message_id: string }
         Returns: undefined

@@ -455,9 +455,13 @@ const ChatRoom = () => {
     const forceExitChannel = supabase
       .channel("user-events")
       .on("broadcast", { event: "FORCE_EXIT" }, (msg) => {
-        const targetId = (msg.payload as any)?.targetUid;
-        if (targetId && targetId === userData.id) {
-          setCurrentUser((prev: any) => (prev ? { ...prev, is_deleted: true } : prev));
+        const p = (msg.payload as any) ?? {};
+        if (p.targetUid && p.targetUid === userData.id) {
+          setCurrentUser((prev: any) =>
+            prev
+              ? { ...prev, is_deleted: true, ban_reason: p.reason ?? null, ban_until: p.until ?? null }
+              : prev
+          );
         }
       })
       .subscribe();
@@ -626,7 +630,7 @@ const ChatRoom = () => {
   const isInitialLoading = !room || !messagesLoaded;
 
   if (currentUser?.is_deleted) {
-    return <BannedScreen />;
+    return <BannedScreen reason={currentUser?.ban_reason} until={currentUser?.ban_until} />;
   }
 
   return (
