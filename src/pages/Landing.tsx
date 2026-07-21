@@ -1,5 +1,14 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+
+const safeNext = (raw: string | null): string | null => {
+  if (!raw) return null;
+  try {
+    const decoded = decodeURIComponent(raw);
+    if (decoded.startsWith("/") && !decoded.startsWith("//")) return decoded;
+  } catch {}
+  return null;
+};
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,6 +27,9 @@ const Landing = () => {
   const [isCheckingSession, setIsCheckingSession] = useState(true);
   const [redirectTarget, setRedirectTarget] = useState<string | null>(null);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const nextParam = safeNext(searchParams.get("next"));
+  const goNext = (fallback: string) => navigate(nextParam ?? fallback, { replace: true });
 
   // Show logout/deleted toast if Quick Exit or account deletion just ran
   useEffect(() => {
