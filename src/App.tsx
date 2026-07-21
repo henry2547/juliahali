@@ -9,6 +9,7 @@ import Rooms from "./pages/Rooms";
 import ChatRoom from "./pages/ChatRoom";
 import NotFound from "./pages/NotFound";
 import Moderation from "./pages/Moderation";
+import OAuthConsent from "./pages/OAuthConsent";
 import OfflineOverlay from "./components/OfflineOverlay";
 
 const queryClient = new QueryClient();
@@ -26,6 +27,7 @@ const App = () => (
             <Route path="/rooms" element={<Rooms />} />
             <Route path="/room/:roomId" element={<ChatRoom />} />
             <Route path="/moderation" element={<Moderation />} />
+            <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
