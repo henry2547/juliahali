@@ -61,7 +61,7 @@ const Landing = () => {
           // Always send returning users to the room picker so they can choose freshly.
           setRedirectTarget("rooms");
           setTimeout(() => {
-            if (!cancelled) navigate("/rooms", { replace: true });
+            if (!cancelled) goNext("/rooms");
           }, 600);
         } else if (!cancelled) {
           setIsCheckingSession(false);
@@ -126,7 +126,7 @@ const Landing = () => {
             if (!tokenError) setReclaimToken(existingProfile.nickname, token);
           }
           toast.success("Welcome back!");
-          navigate("/rooms");
+          goNext("/rooms");
           return;
         }
 
@@ -170,7 +170,7 @@ const Landing = () => {
         });
 
         toast.success("Welcome to Julia!");
-        navigate("/rooms");
+        goNext("/rooms");
         return;
       }
 
@@ -210,7 +210,7 @@ const Landing = () => {
         }
 
         toast.success("Welcome back!");
-        navigate("/rooms");
+        goNext("/rooms");
         return;
       }
 
@@ -247,7 +247,7 @@ const Landing = () => {
       }
 
       toast.success("Welcome to Julia!");
-      navigate("/rooms");
+      goNext("/rooms");
     } catch (error) {
       console.error("Error joining:", error);
       toast.error("Failed to join. Please try again.");
