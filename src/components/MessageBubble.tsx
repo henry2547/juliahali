@@ -255,7 +255,7 @@ export const MessageBubble = ({
           )}
           style={{
             transform: `translateX(${swipeOffset}px)`,
-            transition: swipeOffset > 0 ? "none" : "transform 0.2s",
+            transition: swipeOffset !== 0 ? "none" : "transform 0.2s",
           }}
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
