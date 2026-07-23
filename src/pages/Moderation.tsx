@@ -115,6 +115,8 @@ const Moderation = () => {
   const [tab, setTab] = useState("overview");
   const [messages, setMessages] = useState<FlaggedMessage[]>([]);
   const [users, setUsers] = useState<UserRow[]>([]);
+  const [reports, setReports] = useState<ReportRow[]>([]);
+  const [rooms, setRooms] = useState<Array<{ id: string; name: string }>>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [onlineCount, setOnlineCount] = useState(0);
@@ -125,6 +127,11 @@ const Moderation = () => {
   const [bookmarksCount, setBookmarksCount] = useState(0);
   const [roomsCount, setRoomsCount] = useState(0);
   const [topRooms, setTopRooms] = useState<Array<{ name: string; count: number }>>([]);
+
+  // Filters for the Recent reports incident feed
+  const [reportRoomFilter, setReportRoomFilter] = useState<string>("all");
+  const [reportReasonFilter, setReportReasonFilter] = useState<string>("all");
+  const [reportRangeFilter, setReportRangeFilter] = useState<string>("24h");
 
 
   const checkRole = async () => {
