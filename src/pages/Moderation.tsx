@@ -49,6 +49,19 @@ interface UserRow {
   expires_at: string;
 }
 
+interface ReportRow {
+  id: string;
+  message_id: string;
+  reporter_id: string;
+  reason: string;
+  created_at: string;
+  message_text: string | null;
+  message_nickname: string | null;
+  room_id: string | null;
+  room_name: string | null;
+  is_deleted: boolean;
+}
+
 const StatCard = ({
   icon: Icon,
   label,
