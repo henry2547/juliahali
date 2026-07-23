@@ -376,6 +376,7 @@ export type Database = {
           is_deleted: boolean
           last_active: string | null
           nickname: string
+          pre_ban_nickname: string | null
           reclaim_token_hash: string | null
         }
         Insert: {
@@ -388,6 +389,7 @@ export type Database = {
           is_deleted?: boolean
           last_active?: string | null
           nickname: string
+          pre_ban_nickname?: string | null
           reclaim_token_hash?: string | null
         }
         Update: {
@@ -400,6 +402,7 @@ export type Database = {
           is_deleted?: boolean
           last_active?: string | null
           nickname?: string
+          pre_ban_nickname?: string | null
           reclaim_token_hash?: string | null
         }
         Relationships: []
