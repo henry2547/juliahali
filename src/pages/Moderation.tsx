@@ -209,6 +209,7 @@ const Moderation = () => {
     setReportsToday(reportsTodayC ?? 0);
     setBookmarksCount(bookmarksC ?? 0);
     setRoomsCount(roomsData?.length ?? 0);
+    if (roomsData) setRooms(roomsData);
 
     if (roomsData && recentMsgs) {
       const nameMap = new Map(roomsData.map((r) => [r.id, r.name]));
@@ -222,6 +223,33 @@ const Moderation = () => {
         .slice(0, 5);
       setTopRooms(top);
     }
+  };
+
+  const loadReports = async () => {
+    const { data, error } = await supabase
+      .from("message_reports")
+      .select(
+        "id, message_id, reporter_id, reason, created_at, messages!inner(text, nickname, room_id, is_deleted, rooms(name))"
+      )
+      .order("created_at", { ascending: false })
+      .limit(300);
+    if (error) {
+      toast.error("Failed to load reports");
+      return;
+    }
+    const rows: ReportRow[] = (data ?? []).map((r: any) => ({
+      id: r.id,
+      message_id: r.message_id,
+      reporter_id: r.reporter_id,
+      reason: r.reason,
+      created_at: r.created_at,
+      message_text: r.messages?.text ?? null,
+      message_nickname: r.messages?.nickname ?? null,
+      room_id: r.messages?.room_id ?? null,
+      room_name: r.messages?.rooms?.name ?? null,
+      is_deleted: r.messages?.is_deleted ?? false,
+    }));
+    setReports(rows);
   };
 
 
