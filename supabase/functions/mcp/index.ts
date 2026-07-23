@@ -175,18 +175,90 @@ var send_message_default = defineTool4({
   }
 });
 
+// src/lib/mcp/tools/list-recent-events.ts
+import { createClient as createClient5 } from "npm:@supabase/supabase-js@^2.81.1";
+import { defineTool as defineTool5 } from "npm:@lovable.dev/mcp-js@0.24.0";
+import { z as z3 } from "npm:zod@^4.4.3";
+function supabaseForUser5(ctx) {
+  return createClient5(process.env.SUPABASE_URL, process.env.SUPABASE_PUBLISHABLE_KEY, {
+    global: { headers: { Authorization: `Bearer ${ctx.getToken()}` } },
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+}
+var list_recent_events_default = defineTool5({
+  name: "list_recent_events",
+  title: "List recent chat events",
+  description: "Stream new messages, replies, and reaction changes to agents. Pass the ISO `since` cursor from the previous call to page forward; a fresh call returns the last 30 seconds. Returns the next cursor to poll with.",
+  inputSchema: {
+    since: z3.string().datetime().optional().describe("ISO timestamp cursor. Only events strictly after this are returned."),
+    room_id: z3.string().uuid().optional().describe("Optional room filter."),
+    limit: z3.number().int().min(1).max(200).optional().describe("Max events per kind (default 50).")
+  },
+  annotations: { readOnlyHint: true, idempotentHint: false, openWorldHint: false },
+  handler: async ({ since, room_id, limit }, ctx) => {
+    if (!ctx.isAuthenticated()) {
+      return { content: [{ type: "text", text: "Not authenticated" }], isError: true };
+    }
+    const supabase = supabaseForUser5(ctx);
+    const cursor = since ?? new Date(Date.now() - 3e4).toISOString();
+    const max = limit ?? 50;
+    let msgs = supabase.from("messages").select("id, room_id, user_id, nickname, text, created_at, edited_at, reply_to, is_deleted").gt("created_at", cursor).order("created_at", { ascending: true }).limit(max);
+    if (room_id) msgs = msgs.eq("room_id", room_id);
+    const reactions = supabase.from("message_reactions").select("id, message_id, user_id, emoji, created_at").gt("created_at", cursor).order("created_at", { ascending: true }).limit(max);
+    const [{ data: mData, error: mErr }, { data: rData, error: rErr }] = await Promise.all([
+      msgs,
+      reactions
+    ]);
+    if (mErr || rErr) {
+      return {
+        content: [{ type: "text", text: (mErr ?? rErr)?.message ?? "unknown error" }],
+        isError: true
+      };
+    }
+    const messages = (mData ?? []).map((m) => ({
+      ...m,
+      is_reply: !!m.reply_to
+    }));
+    const reactionEvents = rData ?? [];
+    const latest = [
+      ...messages.map((m) => m.created_at),
+      ...reactionEvents.map((r) => r.created_at)
+    ].sort();
+    const nextCursor = latest.length ? latest[latest.length - 1] : cursor;
+    return {
+      content: [
+        {
+          type: "text",
+          text: `Since ${cursor}: ${messages.length} message(s), ${reactionEvents.length} reaction event(s). Next cursor: ${nextCursor}`
+        }
+      ],
+      structuredContent: {
+        cursor: nextCursor,
+        messages,
+        reactions: reactionEvents
+      }
+    };
+  }
+});
+
 // src/lib/mcp/index.ts
 var projectRef = "zdyrpofwehduskvxiscb";
 var mcp_default = defineMcp({
   name: "julia-mcp",
   title: "Julia",
   version: "0.1.0",
-  instructions: "Tools for the Julia anonymous chat app. Use `list_rooms` to discover rooms, `list_recent_messages` to read a room, `list_my_bookmarks` to see the signed-in user's saved messages, and `send_message` to post as the signed-in user.",
+  instructions: "Tools for the Julia anonymous chat app. Use `list_rooms` to discover rooms, `list_recent_messages` to read a room, `list_my_bookmarks` to see the signed-in user's saved messages, `send_message` to post as the signed-in user, and `list_recent_events` to poll for new messages/replies/reactions since a cursor (streaming pattern).",
   auth: auth.oauth.issuer({
     issuer: `https://${projectRef}.supabase.co/auth/v1`,
     acceptedAudiences: "authenticated"
   }),
-  tools: [list_rooms_default, list_recent_messages_default, list_my_bookmarks_default, send_message_default]
+  tools: [
+    list_rooms_default,
+    list_recent_messages_default,
+    list_my_bookmarks_default,
+    send_message_default,
+    list_recent_events_default
+  ]
 });
 
 // lovable-mcp-supabase-entry.ts

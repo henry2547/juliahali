@@ -26,8 +26,17 @@ import {
   Sparkles,
   Clock,
   TrendingUp,
+  Radio,
+  Filter,
 } from "lucide-react";
-import { formatMessageTime } from "@/utils/dateUtils";
+import { formatMessageTime, formatMessageDate } from "@/utils/dateUtils";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface FlaggedMessage {
   id: string;
@@ -47,6 +56,19 @@ interface UserRow {
   last_active: string | null;
   created_at: string;
   expires_at: string;
+}
+
+interface ReportRow {
+  id: string;
+  message_id: string;
+  reporter_id: string;
+  reason: string;
+  created_at: string;
+  message_text: string | null;
+  message_nickname: string | null;
+  room_id: string | null;
+  room_name: string | null;
+  is_deleted: boolean;
 }
 
 const StatCard = ({
@@ -93,6 +115,8 @@ const Moderation = () => {
   const [tab, setTab] = useState("overview");
   const [messages, setMessages] = useState<FlaggedMessage[]>([]);
   const [users, setUsers] = useState<UserRow[]>([]);
+  const [reports, setReports] = useState<ReportRow[]>([]);
+  const [rooms, setRooms] = useState<Array<{ id: string; name: string }>>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [onlineCount, setOnlineCount] = useState(0);
@@ -103,6 +127,11 @@ const Moderation = () => {
   const [bookmarksCount, setBookmarksCount] = useState(0);
   const [roomsCount, setRoomsCount] = useState(0);
   const [topRooms, setTopRooms] = useState<Array<{ name: string; count: number }>>([]);
+
+  // Filters for the Recent reports incident feed
+  const [reportRoomFilter, setReportRoomFilter] = useState<string>("all");
+  const [reportReasonFilter, setReportReasonFilter] = useState<string>("all");
+  const [reportRangeFilter, setReportRangeFilter] = useState<string>("24h");
 
 
   const checkRole = async () => {
@@ -180,6 +209,7 @@ const Moderation = () => {
     setReportsToday(reportsTodayC ?? 0);
     setBookmarksCount(bookmarksC ?? 0);
     setRoomsCount(roomsData?.length ?? 0);
+    if (roomsData) setRooms(roomsData);
 
     if (roomsData && recentMsgs) {
       const nameMap = new Map(roomsData.map((r) => [r.id, r.name]));
@@ -195,10 +225,37 @@ const Moderation = () => {
     }
   };
 
+  const loadReports = async () => {
+    const { data, error } = await supabase
+      .from("message_reports")
+      .select(
+        "id, message_id, reporter_id, reason, created_at, messages!inner(text, nickname, room_id, is_deleted, rooms(name))"
+      )
+      .order("created_at", { ascending: false })
+      .limit(300);
+    if (error) {
+      toast.error("Failed to load reports");
+      return;
+    }
+    const rows: ReportRow[] = (data ?? []).map((r: any) => ({
+      id: r.id,
+      message_id: r.message_id,
+      reporter_id: r.reporter_id,
+      reason: r.reason,
+      created_at: r.created_at,
+      message_text: r.messages?.text ?? null,
+      message_nickname: r.messages?.nickname ?? null,
+      room_id: r.messages?.room_id ?? null,
+      room_name: r.messages?.rooms?.name ?? null,
+      is_deleted: r.messages?.is_deleted ?? false,
+    }));
+    setReports(rows);
+  };
+
 
   const refreshAll = async () => {
     setLoading(true);
-    await Promise.all([loadFlagged(), loadUsers(), loadStats()]);
+    await Promise.all([loadFlagged(), loadUsers(), loadStats(), loadReports()]);
     setLoading(false);
   };
 
@@ -231,12 +288,37 @@ const Moderation = () => {
           if (payload.eventType === "INSERT") {
             setTotalMessages((c) => c + 1);
           }
+          // Keep the report feed's cached message text/deletion state fresh.
+          if (payload.eventType === "UPDATE" && next) {
+            setReports((prev) =>
+              prev.map((r) =>
+                r.message_id === next.id
+                  ? { ...r, message_text: next.text ?? r.message_text, is_deleted: next.is_deleted }
+                  : r
+              )
+            );
+          }
         }
       )
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "message_reports" },
-        () => { void loadFlagged(); }
+        { event: "*", schema: "public", table: "message_reports" },
+        (payload) => {
+          if (payload.eventType === "INSERT") {
+            void loadFlagged();
+            void loadReports();
+            setReportsToday((c) => c + 1);
+            const nick = (payload.new as any)?.reason ?? "report";
+            toast.warning(`New report received (${nick})`, { duration: 3500 });
+          } else if (payload.eventType === "DELETE") {
+            const old = payload.old as { id?: string; message_id?: string } | undefined;
+            setReports((prev) =>
+              prev.filter((r) =>
+                old?.id ? r.id !== old.id : old?.message_id ? r.message_id !== old.message_id : true
+              )
+            );
+          }
+        }
       )
       .on(
         "postgres_changes",
@@ -482,11 +564,132 @@ const Moderation = () => {
         </div>
 
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className="grid grid-cols-3 w-full max-w-md">
-            <TabsTrigger value="overview"><Flag className="h-4 w-4 mr-1" />Reports</TabsTrigger>
+          <TabsList className="grid grid-cols-4 w-full max-w-lg">
+            <TabsTrigger value="overview"><Flag className="h-4 w-4 mr-1" />Flagged</TabsTrigger>
+            <TabsTrigger value="feed"><Radio className="h-4 w-4 mr-1" />Live feed</TabsTrigger>
             <TabsTrigger value="users"><Users className="h-4 w-4 mr-1" />Users</TabsTrigger>
             <TabsTrigger value="banned"><Ban className="h-4 w-4 mr-1" />Banned</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="feed" className="space-y-2 mt-3">
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <Radio className="h-4 w-4 text-primary animate-pulse" /> Recent reports
+                </CardTitle>
+                <CardDescription className="text-xs flex items-center gap-1">
+                  <CircleDot className="h-2.5 w-2.5 text-emerald-500 animate-pulse" />
+                  Live incident feed · updates instantly
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="pt-0 space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div>
+                    <Label className="text-[10px] uppercase tracking-wide text-muted-foreground flex items-center gap-1">
+                      <Filter className="h-3 w-3" /> Room
+                    </Label>
+                    <Select value={reportRoomFilter} onValueChange={setReportRoomFilter}>
+                      <SelectTrigger className="h-8 text-xs mt-1"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All rooms</SelectItem>
+                        {rooms.map((r) => (
+                          <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">Reason</Label>
+                    <Select value={reportReasonFilter} onValueChange={setReportReasonFilter}>
+                      <SelectTrigger className="h-8 text-xs mt-1"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All reasons</SelectItem>
+                        {Array.from(new Set(reports.map((r) => r.reason))).map((r) => (
+                          <SelectItem key={r} value={r}>{r}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">Time range</Label>
+                    <Select value={reportRangeFilter} onValueChange={setReportRangeFilter}>
+                      <SelectTrigger className="h-8 text-xs mt-1"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="1h">Last hour</SelectItem>
+                        <SelectItem value="24h">Last 24 hours</SelectItem>
+                        <SelectItem value="7d">Last 7 days</SelectItem>
+                        <SelectItem value="all">All time</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {(() => {
+              const now = Date.now();
+              const rangeMs: Record<string, number> = {
+                "1h": 60 * 60 * 1000,
+                "24h": 24 * 60 * 60 * 1000,
+                "7d": 7 * 24 * 60 * 60 * 1000,
+              };
+              const filtered = reports.filter((r) => {
+                if (reportRoomFilter !== "all" && r.room_id !== reportRoomFilter) return false;
+                if (reportReasonFilter !== "all" && r.reason !== reportReasonFilter) return false;
+                if (reportRangeFilter !== "all") {
+                  const cutoff = now - (rangeMs[reportRangeFilter] ?? 0);
+                  if (new Date(r.created_at).getTime() < cutoff) return false;
+                }
+                return true;
+              });
+              if (filtered.length === 0) {
+                return (
+                  <Card>
+                    <CardContent className="py-10 text-center text-sm text-muted-foreground">
+                      No reports match these filters.
+                    </CardContent>
+                  </Card>
+                );
+              }
+              return filtered.map((r) => (
+                <Card key={r.id} className={`transition-all ${r.is_deleted ? "opacity-60" : "hover:shadow-md"}`}>
+                  <CardContent className="p-3 space-y-2">
+                    <div className="flex items-center gap-2 text-xs flex-wrap">
+                      <Badge variant="destructive" className="h-5 gap-1 px-1.5">
+                        <Flag className="h-3 w-3" />{r.reason}
+                      </Badge>
+                      {r.room_name && (
+                        <Badge variant="outline" className="h-5 gap-1 px-1.5">
+                          <Home className="h-3 w-3" />{r.room_name}
+                        </Badge>
+                      )}
+                      {r.is_deleted && <Badge variant="outline">removed</Badge>}
+                      <span className="text-muted-foreground ml-auto">
+                        {formatMessageDate(new Date(r.created_at))} · {formatMessageTime(new Date(r.created_at))}
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Reported message from <span className="font-medium text-foreground">{r.message_nickname ?? "unknown"}</span>
+                    </p>
+                    <p className="text-sm break-words whitespace-pre-wrap">
+                      {r.is_deleted
+                        ? <span className="italic opacity-70">message removed</span>
+                        : (r.message_text ?? <span className="italic opacity-70">(no content)</span>)}
+                    </p>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <Button size="sm" variant="outline" onClick={() => dismiss(r.message_id)}>Dismiss</Button>
+                      {!r.is_deleted && (
+                        <Button size="sm" variant="secondary" onClick={() => softDelete(r.message_id)}>
+                          <Trash2 className="h-3.5 w-3.5 mr-1" />Remove
+                        </Button>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              ));
+            })()}
+          </TabsContent>
+
 
 
           <TabsContent value="overview" className="space-y-2 mt-3">
