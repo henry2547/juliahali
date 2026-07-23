@@ -564,11 +564,132 @@ const Moderation = () => {
         </div>
 
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className="grid grid-cols-3 w-full max-w-md">
-            <TabsTrigger value="overview"><Flag className="h-4 w-4 mr-1" />Reports</TabsTrigger>
+          <TabsList className="grid grid-cols-4 w-full max-w-lg">
+            <TabsTrigger value="overview"><Flag className="h-4 w-4 mr-1" />Flagged</TabsTrigger>
+            <TabsTrigger value="feed"><Radio className="h-4 w-4 mr-1" />Live feed</TabsTrigger>
             <TabsTrigger value="users"><Users className="h-4 w-4 mr-1" />Users</TabsTrigger>
             <TabsTrigger value="banned"><Ban className="h-4 w-4 mr-1" />Banned</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="feed" className="space-y-2 mt-3">
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <Radio className="h-4 w-4 text-primary animate-pulse" /> Recent reports
+                </CardTitle>
+                <CardDescription className="text-xs flex items-center gap-1">
+                  <CircleDot className="h-2.5 w-2.5 text-emerald-500 animate-pulse" />
+                  Live incident feed · updates instantly
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="pt-0 space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div>
+                    <Label className="text-[10px] uppercase tracking-wide text-muted-foreground flex items-center gap-1">
+                      <Filter className="h-3 w-3" /> Room
+                    </Label>
+                    <Select value={reportRoomFilter} onValueChange={setReportRoomFilter}>
+                      <SelectTrigger className="h-8 text-xs mt-1"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All rooms</SelectItem>
+                        {rooms.map((r) => (
+                          <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">Reason</Label>
+                    <Select value={reportReasonFilter} onValueChange={setReportReasonFilter}>
+                      <SelectTrigger className="h-8 text-xs mt-1"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All reasons</SelectItem>
+                        {Array.from(new Set(reports.map((r) => r.reason))).map((r) => (
+                          <SelectItem key={r} value={r}>{r}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">Time range</Label>
+                    <Select value={reportRangeFilter} onValueChange={setReportRangeFilter}>
+                      <SelectTrigger className="h-8 text-xs mt-1"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="1h">Last hour</SelectItem>
+                        <SelectItem value="24h">Last 24 hours</SelectItem>
+                        <SelectItem value="7d">Last 7 days</SelectItem>
+                        <SelectItem value="all">All time</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {(() => {
+              const now = Date.now();
+              const rangeMs: Record<string, number> = {
+                "1h": 60 * 60 * 1000,
+                "24h": 24 * 60 * 60 * 1000,
+                "7d": 7 * 24 * 60 * 60 * 1000,
+              };
+              const filtered = reports.filter((r) => {
+                if (reportRoomFilter !== "all" && r.room_id !== reportRoomFilter) return false;
+                if (reportReasonFilter !== "all" && r.reason !== reportReasonFilter) return false;
+                if (reportRangeFilter !== "all") {
+                  const cutoff = now - (rangeMs[reportRangeFilter] ?? 0);
+                  if (new Date(r.created_at).getTime() < cutoff) return false;
+                }
+                return true;
+              });
+              if (filtered.length === 0) {
+                return (
+                  <Card>
+                    <CardContent className="py-10 text-center text-sm text-muted-foreground">
+                      No reports match these filters.
+                    </CardContent>
+                  </Card>
+                );
+              }
+              return filtered.map((r) => (
+                <Card key={r.id} className={`transition-all ${r.is_deleted ? "opacity-60" : "hover:shadow-md"}`}>
+                  <CardContent className="p-3 space-y-2">
+                    <div className="flex items-center gap-2 text-xs flex-wrap">
+                      <Badge variant="destructive" className="h-5 gap-1 px-1.5">
+                        <Flag className="h-3 w-3" />{r.reason}
+                      </Badge>
+                      {r.room_name && (
+                        <Badge variant="outline" className="h-5 gap-1 px-1.5">
+                          <Home className="h-3 w-3" />{r.room_name}
+                        </Badge>
+                      )}
+                      {r.is_deleted && <Badge variant="outline">removed</Badge>}
+                      <span className="text-muted-foreground ml-auto">
+                        {formatMessageDate(new Date(r.created_at))} · {formatMessageTime(new Date(r.created_at))}
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Reported message from <span className="font-medium text-foreground">{r.message_nickname ?? "unknown"}</span>
+                    </p>
+                    <p className="text-sm break-words whitespace-pre-wrap">
+                      {r.is_deleted
+                        ? <span className="italic opacity-70">message removed</span>
+                        : (r.message_text ?? <span className="italic opacity-70">(no content)</span>)}
+                    </p>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <Button size="sm" variant="outline" onClick={() => dismiss(r.message_id)}>Dismiss</Button>
+                      {!r.is_deleted && (
+                        <Button size="sm" variant="secondary" onClick={() => softDelete(r.message_id)}>
+                          <Trash2 className="h-3.5 w-3.5 mr-1" />Remove
+                        </Button>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              ));
+            })()}
+          </TabsContent>
+
 
 
           <TabsContent value="overview" className="space-y-2 mt-3">
