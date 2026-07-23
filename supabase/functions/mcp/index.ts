@@ -139,13 +139,38 @@ var send_message_default = defineTool4({
       text,
       nickname: profile.nickname,
       user_id: profile.id
-    }).select().single();
+    }).select(
+      "id, room_id, user_id, nickname, text, created_at, edited_at, expires_at, reply_to, is_deleted, report_count"
+    ).single();
     if (error) {
       return { content: [{ type: "text", text: error.message }], isError: true };
     }
+    const message = {
+      message_id: data.id,
+      room_id: data.room_id,
+      user_id: data.user_id,
+      nickname: data.nickname,
+      text: data.text,
+      created_at: data.created_at,
+      edited_at: data.edited_at,
+      expires_at: data.expires_at,
+      reply_to: data.reply_to,
+      is_deleted: data.is_deleted,
+      report_count: data.report_count ?? 0,
+      reactions: [],
+      delivery: {
+        status: "sent",
+        sent_at: data.created_at
+      }
+    };
     return {
-      content: [{ type: "text", text: `Sent: ${data.id}` }],
-      structuredContent: { message: data }
+      content: [
+        {
+          type: "text",
+          text: `Sent message ${data.id} at ${data.created_at}. Reactions: none yet.`
+        }
+      ],
+      structuredContent: { message }
     };
   }
 });
