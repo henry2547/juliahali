@@ -148,19 +148,53 @@ const Moderation = () => {
   };
 
   const loadStats = async () => {
-    const { count: msgCount } = await supabase
-      .from("messages")
-      .select("*", { count: "exact", head: true })
-      .eq("is_deleted", false);
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const dayIso = startOfDay.toISOString();
+    const activeSince = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+
+    const [
+      { count: msgCount },
+      { count: onlineC },
+      { count: usersC },
+      { count: msgTodayC },
+      { count: reportsTodayC },
+      { count: bookmarksC },
+      { data: roomsData },
+      { data: recentMsgs },
+    ] = await Promise.all([
+      supabase.from("messages").select("*", { count: "exact", head: true }).eq("is_deleted", false),
+      supabase.from("users").select("*", { count: "exact", head: true }).gte("last_active", activeSince).eq("is_deleted", false),
+      supabase.from("users").select("*", { count: "exact", head: true }).eq("is_deleted", false),
+      supabase.from("messages").select("*", { count: "exact", head: true }).gte("created_at", dayIso),
+      supabase.from("message_reports").select("*", { count: "exact", head: true }).gte("created_at", dayIso),
+      supabase.from("bookmarks").select("*", { count: "exact", head: true }),
+      supabase.from("rooms").select("id, name"),
+      supabase.from("messages").select("room_id").gte("created_at", dayIso).eq("is_deleted", false).limit(2000),
+    ]);
+
     setTotalMessages(msgCount ?? 0);
-    const since = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-    const { count: onlineC } = await supabase
-      .from("users")
-      .select("*", { count: "exact", head: true })
-      .gte("last_active", since)
-      .eq("is_deleted", false);
     setOnlineCount(onlineC ?? 0);
+    setTotalUsers(usersC ?? 0);
+    setMessagesToday(msgTodayC ?? 0);
+    setReportsToday(reportsTodayC ?? 0);
+    setBookmarksCount(bookmarksC ?? 0);
+    setRoomsCount(roomsData?.length ?? 0);
+
+    if (roomsData && recentMsgs) {
+      const nameMap = new Map(roomsData.map((r) => [r.id, r.name]));
+      const counts = new Map<string, number>();
+      for (const m of recentMsgs) {
+        counts.set(m.room_id, (counts.get(m.room_id) ?? 0) + 1);
+      }
+      const top = Array.from(counts.entries())
+        .map(([id, count]) => ({ name: nameMap.get(id) ?? "Unknown", count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 5);
+      setTopRooms(top);
+    }
   };
+
 
   const refreshAll = async () => {
     setLoading(true);
