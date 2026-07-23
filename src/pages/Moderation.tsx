@@ -21,6 +21,11 @@ import {
   Undo2,
   Search,
   CircleDot,
+  Bookmark,
+  Home,
+  Sparkles,
+  Clock,
+  TrendingUp,
 } from "lucide-react";
 import { formatMessageTime } from "@/utils/dateUtils";
 
@@ -92,6 +97,13 @@ const Moderation = () => {
   const [search, setSearch] = useState("");
   const [onlineCount, setOnlineCount] = useState(0);
   const [totalMessages, setTotalMessages] = useState(0);
+  const [totalUsers, setTotalUsers] = useState(0);
+  const [messagesToday, setMessagesToday] = useState(0);
+  const [reportsToday, setReportsToday] = useState(0);
+  const [bookmarksCount, setBookmarksCount] = useState(0);
+  const [roomsCount, setRoomsCount] = useState(0);
+  const [topRooms, setTopRooms] = useState<Array<{ name: string; count: number }>>([]);
+
 
   const checkRole = async () => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -136,19 +148,53 @@ const Moderation = () => {
   };
 
   const loadStats = async () => {
-    const { count: msgCount } = await supabase
-      .from("messages")
-      .select("*", { count: "exact", head: true })
-      .eq("is_deleted", false);
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const dayIso = startOfDay.toISOString();
+    const activeSince = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+
+    const [
+      { count: msgCount },
+      { count: onlineC },
+      { count: usersC },
+      { count: msgTodayC },
+      { count: reportsTodayC },
+      { count: bookmarksC },
+      { data: roomsData },
+      { data: recentMsgs },
+    ] = await Promise.all([
+      supabase.from("messages").select("*", { count: "exact", head: true }).eq("is_deleted", false),
+      supabase.from("users").select("*", { count: "exact", head: true }).gte("last_active", activeSince).eq("is_deleted", false),
+      supabase.from("users").select("*", { count: "exact", head: true }).eq("is_deleted", false),
+      supabase.from("messages").select("*", { count: "exact", head: true }).gte("created_at", dayIso),
+      supabase.from("message_reports").select("*", { count: "exact", head: true }).gte("created_at", dayIso),
+      supabase.from("bookmarks").select("*", { count: "exact", head: true }),
+      supabase.from("rooms").select("id, name"),
+      supabase.from("messages").select("room_id").gte("created_at", dayIso).eq("is_deleted", false).limit(2000),
+    ]);
+
     setTotalMessages(msgCount ?? 0);
-    const since = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-    const { count: onlineC } = await supabase
-      .from("users")
-      .select("*", { count: "exact", head: true })
-      .gte("last_active", since)
-      .eq("is_deleted", false);
     setOnlineCount(onlineC ?? 0);
+    setTotalUsers(usersC ?? 0);
+    setMessagesToday(msgTodayC ?? 0);
+    setReportsToday(reportsTodayC ?? 0);
+    setBookmarksCount(bookmarksC ?? 0);
+    setRoomsCount(roomsData?.length ?? 0);
+
+    if (roomsData && recentMsgs) {
+      const nameMap = new Map(roomsData.map((r) => [r.id, r.name]));
+      const counts = new Map<string, number>();
+      for (const m of recentMsgs) {
+        counts.set(m.room_id, (counts.get(m.room_id) ?? 0) + 1);
+      }
+      const top = Array.from(counts.entries())
+        .map(([id, count]) => ({ name: nameMap.get(id) ?? "Unknown", count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 5);
+      setTopRooms(top);
+    }
   };
+
 
   const refreshAll = async () => {
     setLoading(true);
@@ -362,9 +408,77 @@ const Moderation = () => {
       <main className="max-w-6xl mx-auto p-3 sm:p-4 space-y-4">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <StatCard icon={Activity} label="Online now" value={onlineCount} tone="success" />
-          <StatCard icon={MessageSquare} label="Messages" value={totalMessages} tone="primary" />
+          <StatCard icon={MessageSquare} label="Messages today" value={messagesToday} tone="primary" />
           <StatCard icon={Flag} label="Flagged" value={flaggedCount} tone="destructive" />
           <StatCard icon={Ban} label="Banned" value={bannedUsers.length} tone="muted" />
+          <StatCard icon={Users} label="Total users" value={totalUsers} tone="primary" />
+          <StatCard icon={MessageSquare} label="All messages" value={totalMessages} tone="muted" />
+          <StatCard icon={Flag} label="Reports today" value={reportsToday} tone="destructive" />
+          <StatCard icon={Bookmark} label="Bookmarks" value={bookmarksCount} tone="success" />
+        </div>
+
+        <div className="grid md:grid-cols-2 gap-3">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm flex items-center gap-2">
+                <TrendingUp className="h-4 w-4 text-primary" /> Busiest rooms today
+              </CardTitle>
+              <CardDescription className="text-xs">Live activity across {roomsCount} rooms</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-0">
+              {topRooms.length === 0 ? (
+                <p className="text-xs text-muted-foreground py-2">No activity yet today.</p>
+              ) : (
+                <ul className="space-y-1.5">
+                  {topRooms.map((r) => {
+                    const max = topRooms[0]?.count || 1;
+                    const pct = Math.round((r.count / max) * 100);
+                    return (
+                      <li key={r.name} className="text-xs">
+                        <div className="flex justify-between mb-0.5">
+                          <span className="font-medium flex items-center gap-1">
+                            <Home className="h-3 w-3 text-muted-foreground" />
+                            {r.name}
+                          </span>
+                          <span className="text-muted-foreground">{r.count} msgs</span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                          <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${pct}%` }} />
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-primary" /> About Julia
+              </CardTitle>
+              <CardDescription className="text-xs">Supportive Conversations. Safe Spaces.</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-0 space-y-2 text-xs text-muted-foreground">
+              <p className="flex items-center gap-2">
+                <Clock className="h-3.5 w-3.5" />
+                Messages auto-expire after <span className="font-semibold text-foreground">3 days</span>.
+              </p>
+              <p className="flex items-center gap-2">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Anonymous by design — nicknames reclaimable per device.
+              </p>
+              <p className="flex items-center gap-2">
+                <CircleDot className="h-3 w-3 text-emerald-500 animate-pulse" />
+                Realtime chat, whispers &amp; presence via Postgres broadcast.
+              </p>
+              <p className="flex items-center gap-2">
+                <Flag className="h-3.5 w-3.5" />
+                Auto-blur on flagged content · community reporting · zero PII.
+              </p>
+            </CardContent>
+          </Card>
         </div>
 
         <Tabs value={tab} onValueChange={setTab}>
@@ -373,6 +487,7 @@ const Moderation = () => {
             <TabsTrigger value="users"><Users className="h-4 w-4 mr-1" />Users</TabsTrigger>
             <TabsTrigger value="banned"><Ban className="h-4 w-4 mr-1" />Banned</TabsTrigger>
           </TabsList>
+
 
           <TabsContent value="overview" className="space-y-2 mt-3">
             {messages.length === 0 ? (

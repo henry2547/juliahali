@@ -209,14 +209,18 @@ export const MessageBubble = ({
     handleLongPressEnd();
     const currentTouch = e.touches[0].clientX;
     const diff = touchStart - currentTouch;
-    if (diff < 0 && diff > -80) {
-      setSwipeOffset(-diff);
+    // Only allow swipe in the reply direction (left for own, right for others),
+    // and clamp so the bubble never overflows the viewport.
+    if (isOwn) {
+      if (diff > 0 && diff < 80) setSwipeOffset(-diff);
+    } else {
+      if (diff < 0 && diff > -80) setSwipeOffset(-diff);
     }
   };
 
   const handleTouchEnd = () => {
     handleLongPressEnd();
-    if (swipeOffset > 50) {
+    if (Math.abs(swipeOffset) > 50) {
       onReply();
     }
     setSwipeOffset(0);
@@ -224,7 +228,7 @@ export const MessageBubble = ({
   };
 
   return (
-    <div className={cn("flex flex-col mb-1 relative", isOwn ? "items-end" : "items-start")}>
+    <div className={cn("flex flex-col mb-1 relative overflow-x-hidden", isOwn ? "items-end" : "items-start")}>
       {/* Reaction Picker */}
       {showReactionPicker && (
         <>
@@ -235,12 +239,13 @@ export const MessageBubble = ({
         </>
       )}
 
-      <div className={cn("flex gap-2 items-end relative", isOwn ? "flex-row-reverse" : "flex-row")}>
-        {swipeOffset > 0 && (
-          <div className="absolute right-full mr-2 flex items-center text-muted-foreground">
+      <div className={cn("flex gap-2 items-end relative max-w-full", isOwn ? "flex-row-reverse" : "flex-row")}>
+        {swipeOffset !== 0 && (
+          <div className={cn("absolute flex items-center text-muted-foreground pointer-events-none", isOwn ? "left-full ml-2" : "right-full mr-2")}>
             <Reply className="h-5 w-5" />
           </div>
         )}
+        
         
         <div
           ref={bubbleRef}
@@ -250,7 +255,7 @@ export const MessageBubble = ({
           )}
           style={{
             transform: `translateX(${swipeOffset}px)`,
-            transition: swipeOffset > 0 ? "none" : "transform 0.2s",
+            transition: swipeOffset !== 0 ? "none" : "transform 0.2s",
           }}
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
