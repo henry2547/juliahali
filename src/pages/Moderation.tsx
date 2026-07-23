@@ -21,6 +21,11 @@ import {
   Undo2,
   Search,
   CircleDot,
+  Bookmark,
+  Home,
+  Sparkles,
+  Clock,
+  TrendingUp,
 } from "lucide-react";
 import { formatMessageTime } from "@/utils/dateUtils";
 
