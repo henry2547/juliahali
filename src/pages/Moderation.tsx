@@ -97,6 +97,13 @@ const Moderation = () => {
   const [search, setSearch] = useState("");
   const [onlineCount, setOnlineCount] = useState(0);
   const [totalMessages, setTotalMessages] = useState(0);
+  const [totalUsers, setTotalUsers] = useState(0);
+  const [messagesToday, setMessagesToday] = useState(0);
+  const [reportsToday, setReportsToday] = useState(0);
+  const [bookmarksCount, setBookmarksCount] = useState(0);
+  const [roomsCount, setRoomsCount] = useState(0);
+  const [topRooms, setTopRooms] = useState<Array<{ name: string; count: number }>>([]);
+
 
   const checkRole = async () => {
     const { data: { user } } = await supabase.auth.getUser();
