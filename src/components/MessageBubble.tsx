@@ -209,8 +209,12 @@ export const MessageBubble = ({
     handleLongPressEnd();
     const currentTouch = e.touches[0].clientX;
     const diff = touchStart - currentTouch;
-    if (diff < 0 && diff > -80) {
-      setSwipeOffset(-diff);
+    // Only allow swipe in the reply direction (left for own, right for others),
+    // and clamp so the bubble never overflows the viewport.
+    if (isOwn) {
+      if (diff > 0 && diff < 80) setSwipeOffset(-diff);
+    } else {
+      if (diff < 0 && diff > -80) setSwipeOffset(-diff);
     }
   };
 
