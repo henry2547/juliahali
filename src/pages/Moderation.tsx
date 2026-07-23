@@ -408,9 +408,77 @@ const Moderation = () => {
       <main className="max-w-6xl mx-auto p-3 sm:p-4 space-y-4">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <StatCard icon={Activity} label="Online now" value={onlineCount} tone="success" />
-          <StatCard icon={MessageSquare} label="Messages" value={totalMessages} tone="primary" />
+          <StatCard icon={MessageSquare} label="Messages today" value={messagesToday} tone="primary" />
           <StatCard icon={Flag} label="Flagged" value={flaggedCount} tone="destructive" />
           <StatCard icon={Ban} label="Banned" value={bannedUsers.length} tone="muted" />
+          <StatCard icon={Users} label="Total users" value={totalUsers} tone="primary" />
+          <StatCard icon={MessageSquare} label="All messages" value={totalMessages} tone="muted" />
+          <StatCard icon={Flag} label="Reports today" value={reportsToday} tone="destructive" />
+          <StatCard icon={Bookmark} label="Bookmarks" value={bookmarksCount} tone="success" />
+        </div>
+
+        <div className="grid md:grid-cols-2 gap-3">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm flex items-center gap-2">
+                <TrendingUp className="h-4 w-4 text-primary" /> Busiest rooms today
+              </CardTitle>
+              <CardDescription className="text-xs">Live activity across {roomsCount} rooms</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-0">
+              {topRooms.length === 0 ? (
+                <p className="text-xs text-muted-foreground py-2">No activity yet today.</p>
+              ) : (
+                <ul className="space-y-1.5">
+                  {topRooms.map((r) => {
+                    const max = topRooms[0]?.count || 1;
+                    const pct = Math.round((r.count / max) * 100);
+                    return (
+                      <li key={r.name} className="text-xs">
+                        <div className="flex justify-between mb-0.5">
+                          <span className="font-medium flex items-center gap-1">
+                            <Home className="h-3 w-3 text-muted-foreground" />
+                            {r.name}
+                          </span>
+                          <span className="text-muted-foreground">{r.count} msgs</span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                          <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${pct}%` }} />
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-primary" /> About Julia
+              </CardTitle>
+              <CardDescription className="text-xs">Supportive Conversations. Safe Spaces.</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-0 space-y-2 text-xs text-muted-foreground">
+              <p className="flex items-center gap-2">
+                <Clock className="h-3.5 w-3.5" />
+                Messages auto-expire after <span className="font-semibold text-foreground">3 days</span>.
+              </p>
+              <p className="flex items-center gap-2">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Anonymous by design — nicknames reclaimable per device.
+              </p>
+              <p className="flex items-center gap-2">
+                <CircleDot className="h-3 w-3 text-emerald-500 animate-pulse" />
+                Realtime chat, whispers &amp; presence via Postgres broadcast.
+              </p>
+              <p className="flex items-center gap-2">
+                <Flag className="h-3.5 w-3.5" />
+                Auto-blur on flagged content · community reporting · zero PII.
+              </p>
+            </CardContent>
+          </Card>
         </div>
 
         <Tabs value={tab} onValueChange={setTab}>
@@ -419,6 +487,7 @@ const Moderation = () => {
             <TabsTrigger value="users"><Users className="h-4 w-4 mr-1" />Users</TabsTrigger>
             <TabsTrigger value="banned"><Ban className="h-4 w-4 mr-1" />Banned</TabsTrigger>
           </TabsList>
+
 
           <TabsContent value="overview" className="space-y-2 mt-3">
             {messages.length === 0 ? (
