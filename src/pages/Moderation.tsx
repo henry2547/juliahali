@@ -255,7 +255,7 @@ const Moderation = () => {
 
   const refreshAll = async () => {
     setLoading(true);
-    await Promise.all([loadFlagged(), loadUsers(), loadStats()]);
+    await Promise.all([loadFlagged(), loadUsers(), loadStats(), loadReports()]);
     setLoading(false);
   };
 
@@ -288,12 +288,37 @@ const Moderation = () => {
           if (payload.eventType === "INSERT") {
             setTotalMessages((c) => c + 1);
           }
+          // Keep the report feed's cached message text/deletion state fresh.
+          if (payload.eventType === "UPDATE" && next) {
+            setReports((prev) =>
+              prev.map((r) =>
+                r.message_id === next.id
+                  ? { ...r, message_text: next.text ?? r.message_text, is_deleted: next.is_deleted }
+                  : r
+              )
+            );
+          }
         }
       )
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "message_reports" },
-        () => { void loadFlagged(); }
+        { event: "*", schema: "public", table: "message_reports" },
+        (payload) => {
+          if (payload.eventType === "INSERT") {
+            void loadFlagged();
+            void loadReports();
+            setReportsToday((c) => c + 1);
+            const nick = (payload.new as any)?.reason ?? "report";
+            toast.warning(`New report received (${nick})`, { duration: 3500 });
+          } else if (payload.eventType === "DELETE") {
+            const old = payload.old as { id?: string; message_id?: string } | undefined;
+            setReports((prev) =>
+              prev.filter((r) =>
+                old?.id ? r.id !== old.id : old?.message_id ? r.message_id !== old.message_id : true
+              )
+            );
+          }
+        }
       )
       .on(
         "postgres_changes",
