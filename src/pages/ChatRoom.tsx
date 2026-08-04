@@ -56,6 +56,7 @@ const ChatRoom = () => {
   const [room, setRoom] = useState<Room | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const [showMyProfile, setShowMyProfile] = useState(false);
   const [messageText, setMessageText] = useState(() => {
     if (typeof window === "undefined") return "";
     try {
