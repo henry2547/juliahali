@@ -676,6 +676,15 @@ const ChatRoom = () => {
             </div>
           </div>
         </div>
+        {currentUser?.nickname && (
+          <UserAvatar
+            nickname={currentUser.nickname}
+            size="sm"
+            online
+            onClick={() => setShowMyProfile(true)}
+            className="mr-1"
+          />
+        )}
         <ChatHeaderMenu
           onShowHelp={() => setShowHelp(true)}
           onToggleSearch={() => setShowSearch(!showSearch)}
