@@ -307,9 +307,9 @@ export const MessageBubble = ({
                   className="text-xs font-semibold text-primary mb-1 hover:underline cursor-pointer"
                   onClick={(e) => {
                     e.stopPropagation();
-                    onWhisperRequest?.(message.user_id, message.nickname);
+                    setShowProfile(true);
                   }}
-                  title={`Send whisper to ${message.nickname}`}
+                  title={`View ${message.nickname}'s profile`}
                 >
                   {message.nickname}
                 </button>
