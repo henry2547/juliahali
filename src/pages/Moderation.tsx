@@ -823,6 +823,13 @@ const Moderation = () => {
           </TabsContent>
         </Tabs>
       </main>
+
+      <UserProfileDialog
+        open={!!inspectUserId}
+        onOpenChange={(o) => !o && setInspectUserId(null)}
+        userId={inspectUserId}
+        moderatorView
+      />
     </div>
   );
 };
