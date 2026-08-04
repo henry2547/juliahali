@@ -154,6 +154,7 @@ export const MessageBubble = ({
   const [showReportDialog, setShowReportDialog] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [bookmarked, setBookmarked] = useState(() => isBookmarked(message.id));
+  const [showProfile, setShowProfile] = useState(false);
   const isDeletedAuthor = message.nickname === "Julia user" || message.is_deleted;
   const bubbleRef = useRef<HTMLDivElement>(null);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
