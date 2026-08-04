@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
+import { UserAvatar } from "@/components/UserAvatar";
+import { UserProfileDialog } from "@/components/UserProfileDialog";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
