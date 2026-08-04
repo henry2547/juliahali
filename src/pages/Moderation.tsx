@@ -117,6 +117,7 @@ const Moderation = () => {
   const [tab, setTab] = useState("overview");
   const [messages, setMessages] = useState<FlaggedMessage[]>([]);
   const [users, setUsers] = useState<UserRow[]>([]);
+  const [inspectUserId, setInspectUserId] = useState<string | null>(null);
   const [reports, setReports] = useState<ReportRow[]>([]);
   const [rooms, setRooms] = useState<Array<{ id: string; name: string }>>([]);
   const [loading, setLoading] = useState(false);
