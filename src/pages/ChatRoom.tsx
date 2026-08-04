@@ -844,6 +844,15 @@ const ChatRoom = () => {
           onClose={whisper.closeChat}
         />
       )}
+
+      {/* My profile */}
+      <UserProfileDialog
+        open={showMyProfile}
+        onOpenChange={setShowMyProfile}
+        userId={currentUser?.id ?? null}
+        currentUserId={currentUser?.id}
+        onNicknameUpdated={(u) => setCurrentUser(u)}
+      />
     </div>
   );
 };
