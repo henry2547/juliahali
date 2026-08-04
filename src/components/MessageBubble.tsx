@@ -408,6 +408,15 @@ export const MessageBubble = ({
         messageId={message.id}
         currentUserId={currentUserId}
       />
+
+      {/* User Profile Dialog */}
+      <UserProfileDialog
+        open={showProfile}
+        onOpenChange={setShowProfile}
+        userId={message.user_id}
+        currentUserId={currentUserId}
+        onWhisper={onWhisperRequest}
+      />
     </div>
   );
 };
