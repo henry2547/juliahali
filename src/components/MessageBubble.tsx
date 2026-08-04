@@ -248,8 +248,17 @@ export const MessageBubble = ({
             <Reply className="h-5 w-5" />
           </div>
         )}
-        
-        
+        <UserAvatar
+          nickname={isDeletedAuthor ? "Julia user" : message.nickname}
+          size="xs"
+          isDeleted={isDeletedAuthor}
+          onClick={(e) => {
+            e.stopPropagation();
+            setShowProfile(true);
+          }}
+          className="mb-1"
+        />
+
         <div
           ref={bubbleRef}
           className={cn(
