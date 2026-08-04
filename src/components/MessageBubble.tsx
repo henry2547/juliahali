@@ -8,6 +8,8 @@ import { ReportDialog } from "@/components/ReportDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { isBookmarked, toggleBookmark } from "@/utils/bookmarks";
+import { UserAvatar } from "@/components/UserAvatar";
+import { UserProfileDialog } from "@/components/UserProfileDialog";
 
 interface Message {
   id: string;
@@ -152,6 +154,7 @@ export const MessageBubble = ({
   const [showReportDialog, setShowReportDialog] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [bookmarked, setBookmarked] = useState(() => isBookmarked(message.id));
+  const [showProfile, setShowProfile] = useState(false);
   const isDeletedAuthor = message.nickname === "Julia user" || message.is_deleted;
   const bubbleRef = useRef<HTMLDivElement>(null);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -245,8 +248,17 @@ export const MessageBubble = ({
             <Reply className="h-5 w-5" />
           </div>
         )}
-        
-        
+        <UserAvatar
+          nickname={isDeletedAuthor ? "Julia user" : message.nickname}
+          size="xs"
+          isDeleted={isDeletedAuthor}
+          onClick={(e) => {
+            e.stopPropagation();
+            setShowProfile(true);
+          }}
+          className="mb-1"
+        />
+
         <div
           ref={bubbleRef}
           className={cn(
@@ -304,9 +316,9 @@ export const MessageBubble = ({
                   className="text-xs font-semibold text-primary mb-1 hover:underline cursor-pointer"
                   onClick={(e) => {
                     e.stopPropagation();
-                    onWhisperRequest?.(message.user_id, message.nickname);
+                    setShowProfile(true);
                   }}
-                  title={`Send whisper to ${message.nickname}`}
+                  title={`View ${message.nickname}'s profile`}
                 >
                   {message.nickname}
                 </button>
@@ -404,6 +416,15 @@ export const MessageBubble = ({
         onOpenChange={setShowReportDialog}
         messageId={message.id}
         currentUserId={currentUserId}
+      />
+
+      {/* User Profile Dialog */}
+      <UserProfileDialog
+        open={showProfile}
+        onOpenChange={setShowProfile}
+        userId={message.user_id}
+        currentUserId={currentUserId}
+        onWhisper={onWhisperRequest}
       />
     </div>
   );

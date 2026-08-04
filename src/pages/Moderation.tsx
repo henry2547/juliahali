@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
+import { UserAvatar } from "@/components/UserAvatar";
+import { UserProfileDialog } from "@/components/UserProfileDialog";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -115,6 +117,7 @@ const Moderation = () => {
   const [tab, setTab] = useState("overview");
   const [messages, setMessages] = useState<FlaggedMessage[]>([]);
   const [users, setUsers] = useState<UserRow[]>([]);
+  const [inspectUserId, setInspectUserId] = useState<string | null>(null);
   const [reports, setReports] = useState<ReportRow[]>([]);
   const [rooms, setRooms] = useState<Array<{ id: string; name: string }>>([]);
   const [loading, setLoading] = useState(false);
@@ -748,23 +751,36 @@ const Moderation = () => {
                   const isOnline =
                     u.last_active && Date.now() - new Date(u.last_active).getTime() < 5 * 60 * 1000;
                   return (
-                    <div key={u.id} className="flex items-center justify-between p-3 hover:bg-muted/40">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className={`font-medium text-sm ${u.is_deleted ? "text-destructive line-through" : ""}`}>
-                            {u.nickname}
-                          </span>
-                          {isOnline && !u.is_deleted && (
-                            <span className="flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400">
-                              <CircleDot className="h-2 w-2" /> online
+                    <div key={u.id} className="flex items-center justify-between gap-2 p-3 hover:bg-muted/40">
+                      <button
+                        className="flex items-center gap-3 min-w-0 text-left flex-1"
+                        onClick={() => setInspectUserId(u.id)}
+                        title="View user details"
+                      >
+                        <UserAvatar
+                          nickname={u.nickname}
+                          size="sm"
+                          isDeleted={u.is_deleted}
+                          online={!!isOnline}
+                        />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className={`font-medium text-sm ${u.is_deleted ? "text-destructive line-through" : ""}`}>
+                              {u.nickname}
                             </span>
-                          )}
-                          {u.is_deleted && <Badge variant="destructive" className="h-4 text-[10px]">banned</Badge>}
+                            {isOnline && !u.is_deleted && (
+                              <span className="flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400">
+                                <CircleDot className="h-2 w-2" /> online
+                              </span>
+                            )}
+                            {u.is_deleted && <Badge variant="destructive" className="h-4 text-[10px]">banned</Badge>}
+                          </div>
+                          <p className="text-[11px] text-muted-foreground truncate">
+                            joined {new Date(u.created_at).toLocaleDateString()} · last active{" "}
+                            {u.last_active ? formatMessageTime(new Date(u.last_active)) : "—"}
+                          </p>
                         </div>
-                        <p className="text-[11px] text-muted-foreground">
-                          last active {u.last_active ? formatMessageTime(new Date(u.last_active)) : "—"}
-                        </p>
-                      </div>
+                      </button>
                       {u.is_deleted ? (
                         <Button size="sm" variant="outline" onClick={() => unban(u.id, u.nickname)}>
                           <Undo2 className="h-3.5 w-3.5 mr-1" />Unban
@@ -807,6 +823,13 @@ const Moderation = () => {
           </TabsContent>
         </Tabs>
       </main>
+
+      <UserProfileDialog
+        open={!!inspectUserId}
+        onOpenChange={(o) => !o && setInspectUserId(null)}
+        userId={inspectUserId}
+        moderatorView
+      />
     </div>
   );
 };

@@ -9,6 +9,8 @@ import { HelpDialog } from "@/components/HelpDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { MessageBubble } from "@/components/MessageBubble";
+import { UserAvatar } from "@/components/UserAvatar";
+import { UserProfileDialog } from "@/components/UserProfileDialog";
 import { DateSeparator } from "@/components/DateSeparator";
 import { CommunityGuidelines } from "@/components/CommunityGuidelines";
 import { PinnedAnnouncement } from "@/components/PinnedAnnouncement";
@@ -56,6 +58,7 @@ const ChatRoom = () => {
   const [room, setRoom] = useState<Room | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const [showMyProfile, setShowMyProfile] = useState(false);
   const [messageText, setMessageText] = useState(() => {
     if (typeof window === "undefined") return "";
     try {
@@ -673,6 +676,15 @@ const ChatRoom = () => {
             </div>
           </div>
         </div>
+        {currentUser?.nickname && (
+          <UserAvatar
+            nickname={currentUser.nickname}
+            size="sm"
+            online
+            onClick={() => setShowMyProfile(true)}
+            className="mr-1"
+          />
+        )}
         <ChatHeaderMenu
           onShowHelp={() => setShowHelp(true)}
           onToggleSearch={() => setShowSearch(!showSearch)}
@@ -841,6 +853,15 @@ const ChatRoom = () => {
           onClose={whisper.closeChat}
         />
       )}
+
+      {/* My profile */}
+      <UserProfileDialog
+        open={showMyProfile}
+        onOpenChange={setShowMyProfile}
+        userId={currentUser?.id ?? null}
+        currentUserId={currentUser?.id}
+        onNicknameUpdated={(u) => setCurrentUser(u)}
+      />
     </div>
   );
 };
