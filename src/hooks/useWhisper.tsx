@@ -51,8 +51,36 @@ export const useWhisper = (currentUserId: string | undefined, currentNickname: s
         event: "*",
         schema: "public",
         table: "dm_requests",
-      }, () => {
+      }, (payload: any) => {
         loadRequests();
+
+        const row = payload.new;
+        if (!row) return;
+
+        // Someone wants to whisper you
+        if (payload.eventType === "INSERT" && row.receiver_id === currentUserId) {
+          toast(`${row.sender_nickname} wants to whisper with you`, {
+            description: "Open Whispers to accept or decline",
+            position: "top-center",
+          });
+          if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+            new Notification("New whisper request", {
+              body: `${row.sender_nickname} wants to whisper with you`,
+              icon: "/icons/icon-192.png",
+            });
+          }
+        }
+
+        // Your request was accepted
+        if (
+          payload.eventType === "UPDATE" &&
+          row.sender_id === currentUserId &&
+          row.status === "accepted"
+        ) {
+          toast.success(`${row.receiver_nickname} accepted your whisper`, {
+            position: "top-center",
+          });
+        }
       })
       .subscribe();
 
