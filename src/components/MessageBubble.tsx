@@ -8,6 +8,8 @@ import { ReportDialog } from "@/components/ReportDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { isBookmarked, toggleBookmark } from "@/utils/bookmarks";
+import { UserAvatar } from "@/components/UserAvatar";
+import { UserProfileDialog } from "@/components/UserProfileDialog";
 
 interface Message {
   id: string;
