@@ -9,6 +9,8 @@ import { HelpDialog } from "@/components/HelpDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { MessageBubble } from "@/components/MessageBubble";
+import { UserAvatar } from "@/components/UserAvatar";
+import { UserProfileDialog } from "@/components/UserProfileDialog";
 import { DateSeparator } from "@/components/DateSeparator";
 import { CommunityGuidelines } from "@/components/CommunityGuidelines";
 import { PinnedAnnouncement } from "@/components/PinnedAnnouncement";
