@@ -275,6 +275,70 @@ export type Database = {
           },
         ]
       }
+      notification_preferences: {
+        Row: {
+          desktop_messages: boolean
+          firebase_push: boolean
+          updated_at: string
+          user_id: string
+          whisper_in_app: boolean
+        }
+        Insert: {
+          desktop_messages?: boolean
+          firebase_push?: boolean
+          updated_at?: string
+          user_id: string
+          whisper_in_app?: boolean
+        }
+        Update: {
+          desktop_messages?: boolean
+          firebase_push?: boolean
+          updated_at?: string
+          user_id?: string
+          whisper_in_app?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_push_tokens: {
+        Row: {
+          created_at: string
+          id: string
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_push_tokens_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rooms: {
         Row: {
           created_at: string

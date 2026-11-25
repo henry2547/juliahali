@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795650916598,
+      "tag": "0000_notification_preferences_and_push_tokens",
+      "breakpoints": true
+    }
+  ]
+}
