@@ -1,6 +1,8 @@
 # Roadmap
 
-- [ ] Add per-user controls for desktop message alerts and in-app whisper updates.
-- [ ] Connect Firebase web push and show sender, room, message snippet, and a room-opening action.
+- [ ] Finish account-level alert controls for desktop messages, whisper updates, and Firebase push.
+- [ ] Deliver Firebase push alerts while the app is closed, including sender, room, snippet, and room-opening action.
+- [ ] Fix duplicate whisper messages caused by the sender receiving their own broadcast echo.
 - [ ] Use Julia's logo as every user's default profile image.
-- [ ] Keep reply previews within the screen and jump to the quoted message when tapped.
+- [ ] Keep reply previews compact and let users jump to the quoted message.
+- [ ] Plan the Firebase RTDB migration; preserve current data by default and hold cutover until the user's choice and Firebase database details are confirmed.
