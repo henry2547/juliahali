@@ -1,8 +1,8 @@
 # Roadmap
 
-- [ ] Keep the existing React app and push-notification connection; move app data to Firebase Realtime Database.
-- [ ] Preserve username-only anonymous access, enforce unique usernames, and require a one-time transfer code for cross-device recovery.
-- [ ] Move room, message, reaction, report, moderation, bookmark, whisper-request, notification-preference, and presence data to realtime Firebase reads and writes.
-- [ ] Copy existing records without deleting the current database; verify records and core flows before cutover.
-- [ ] Finish notification preferences and background push, prevent duplicate whisper messages, use Julia's default avatar, and fix compact reply previews.
-- [ ] Confirm the Firebase database address and secure database rules before enabling cutover.
+- [ ] Connect username-only anonymous accounts to Firebase; atomically protect unique names and recover accounts with a one-time transfer code.
+- [ ] Make room, message, reaction, report, bookmark, whisper-request, preference, and presence reads/writes use Firebase Realtime Database.
+- [ ] Copy existing records into Firebase without deleting the source, then verify record counts, identifiers, and core chat flows.
+- [ ] Finish per-user notification controls and background Firebase push with room, sender, message snippet, and a direct room link.
+- [ ] Fix whisper sender echo duplication, use Julia's logo for default avatars, and make reply previews compact and tappable.
+- [ ] Secure Firebase Realtime Database rules and verify reads/writes against the live Firebase project.
