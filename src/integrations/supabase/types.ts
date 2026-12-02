@@ -21,6 +21,7 @@ export type Database = {
           nickname: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at?: string
@@ -55,6 +56,7 @@ export type Database = {
           room_name: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at?: string
@@ -90,6 +92,7 @@ export type Database = {
           sender_nickname: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at?: string
@@ -135,6 +138,7 @@ export type Database = {
           message_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           emoji: string
@@ -174,6 +178,7 @@ export type Database = {
           reason: string
           reporter_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -221,6 +226,7 @@ export type Database = {
           text: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           edited_at?: string | null
@@ -283,6 +289,7 @@ export type Database = {
           user_id: string
           whisper_in_app: boolean
         }
+        ComputedFields: never
         Insert: {
           desktop_messages?: boolean
           firebase_push?: boolean
@@ -315,6 +322,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -349,6 +357,7 @@ export type Database = {
           pinned_message: string | null
           theme: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -377,6 +386,7 @@ export type Database = {
           room_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -415,6 +425,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -443,6 +454,7 @@ export type Database = {
           pre_ban_nickname: string | null
           reclaim_token_hash: string | null
         }
+        ComputedFields: never
         Insert: {
           auth_uid: string
           ban_reason?: string | null
@@ -476,9 +488,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      delete_account: { Args: never; Returns: undefined }
-      delete_expired_bookmarks: { Args: never; Returns: undefined }
-      delete_expired_messages: { Args: never; Returns: undefined }
+      delete_account: { Args: Record<PropertyKey, never>; Returns: undefined }
+      delete_expired_bookmarks: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      delete_expired_messages: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
