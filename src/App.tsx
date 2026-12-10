@@ -18,6 +18,7 @@ import Recovery from "./pages/Recovery";
 import OAuthConsent from "./pages/OAuthConsent";
 import OfflineOverlay from "./components/OfflineOverlay";
 import SplashScreen from "./components/SplashScreen";
+import { MessageNotifications } from "./components/MessageNotifications";
 
 const queryClient = new QueryClient();
 
@@ -52,6 +53,7 @@ const App = () => {
           <OfflineOverlay />
           {showSplash && <SplashScreen onDone={finishSplash} />}
           <BrowserRouter>
+            <MessageNotifications />
             <Routes>
               <Route path="/" element={<Landing />} />
               <Route path="/rooms" element={<Rooms />} />

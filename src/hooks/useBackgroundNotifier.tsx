@@ -1,36 +1,5 @@
 import { useEffect, useRef } from "react";
-
-// Generate a soft "ding" using WebAudio (no asset needed)
-const playSoftDing = () => {
-  try {
-    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
-
-    const playTone = (freq: number, start: number, duration: number, peak = 0.12) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0, now + start);
-      gain.gain.linearRampToValueAtTime(peak, now + start + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + start + duration);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + start);
-      osc.stop(now + start + duration + 0.05);
-    };
-
-    // Two-note soft chime
-    playTone(880, 0, 0.35);
-    playTone(1320, 0.08, 0.4, 0.08);
-
-    setTimeout(() => ctx.close().catch(() => {}), 800);
-  } catch {
-    /* ignore */
-  }
-};
+import { playChime } from "@/utils/notificationSound";
 
 interface UseBackgroundNotifierOptions {
   unreadCount: number;
@@ -64,7 +33,7 @@ export const useBackgroundNotifier = ({
     if (trigger === 0 || trigger === lastTriggerRef.current) return;
     lastTriggerRef.current = trigger;
     if (document.hidden && soundEnabled) {
-      playSoftDing();
+      playChime();
     }
   }, [trigger, soundEnabled]);
 

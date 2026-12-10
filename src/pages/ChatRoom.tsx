@@ -29,7 +29,8 @@ import { OnboardingTour } from "@/components/OnboardingTour";
 import { ScrollToBottom } from "@/components/ScrollToBottom";
 import { useBackgroundNotifier } from "@/hooks/useBackgroundNotifier";
 import { useNotifications } from "@/hooks/useNotifications";
-import { useNotificationPrefs } from "@/hooks/useNotificationPrefs";
+import { useNotificationPrefs, readPrefs } from "@/hooks/useNotificationPrefs";
+import { playChime } from "@/utils/notificationSound";
 import BannedScreen from "@/components/BannedScreen";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { mergeIncomingMessage, replaceOptimisticMessage } from "@/utils/messageMerge";
@@ -85,6 +86,7 @@ const ChatRoom = () => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [bgMsgTrigger, setBgMsgTrigger] = useState(0);
   const isAtBottomRef = useRef(true);
+  const lastChimedMessageIdRef = useRef<string | null>(null);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const notifThrottleRef = useRef<{
     timer: ReturnType<typeof setTimeout> | null;
@@ -283,6 +285,13 @@ const ChatRoom = () => {
 
     const isWindowActive = !document.hidden && document.hasFocus();
 
+    // Chime once per incoming message while the window is focused. When it is
+    // hidden/unfocused, useBackgroundNotifier plays the sound instead.
+    if (isIncoming && last.id !== lastChimedMessageIdRef.current) {
+      lastChimedMessageIdRef.current = last.id;
+      if (isWindowActive && readPrefs().sound) playChime();
+    }
+
     if (isAtBottomRef.current && isWindowActive) {
       scrollToBottom();
       setUnreadCount(0);
@@ -298,7 +307,7 @@ const ChatRoom = () => {
           `${last.nickname}: ${last.text.slice(0, 80)}${last.text.length > 80 ? "…" : ""}`,
           {
             description: isMention ? "mentioned you" : `${room?.emoji ?? "💬"} ${room?.name ?? ""}`,
-            duration: isMention ? 6000 : 3500,
+            duration: 3000,
             position: "top-center",
             action: {
               label: "View",
