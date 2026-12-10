@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { formatMessageTime, formatMessageDate } from "@/utils/dateUtils";
 import { usePageMeta } from "@/hooks/usePageMeta";
+import { ModeratorNav } from "@/components/moderation/ModeratorHeader";
 import {
   Select,
   SelectContent,
@@ -492,6 +493,9 @@ const Moderation = () => {
               <LogOut className="h-4 w-4" />
             </Button>
           </div>
+        </div>
+        <div className="max-w-6xl mx-auto px-3 pb-2">
+          <ModeratorNav />
         </div>
       </header>
 

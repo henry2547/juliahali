@@ -590,6 +590,15 @@ const Landing = () => {
 
                 <button
                   type="button"
+                  onClick={() => navigate("/recovery")}
+                  className="flex w-full items-center justify-center gap-1.5 text-xs font-medium text-primary hover:underline"
+                >
+                  <KeyRound className="h-3.5 w-3.5" />
+                  Only have the key? Restore without a nickname
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => switchMode("join")}
                   className="flex w-full items-center justify-center gap-1.5 text-xs font-medium text-primary hover:underline"
                 >

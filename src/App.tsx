@@ -10,6 +10,11 @@ import Rooms from "./pages/Rooms";
 import ChatRoom from "./pages/ChatRoom";
 import NotFound from "./pages/NotFound";
 import Moderation from "./pages/Moderation";
+import Dashboard from "./pages/Dashboard";
+import SystemLogs from "./pages/SystemLogs";
+import ModerationPanel from "./pages/ModerationPanel";
+import PanicControls from "./pages/PanicControls";
+import Recovery from "./pages/Recovery";
 import OAuthConsent from "./pages/OAuthConsent";
 import OfflineOverlay from "./components/OfflineOverlay";
 import SplashScreen from "./components/SplashScreen";
@@ -52,6 +57,11 @@ const App = () => {
               <Route path="/rooms" element={<Rooms />} />
               <Route path="/room/:roomId" element={<ChatRoom />} />
               <Route path="/moderation" element={<Moderation />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/logs" element={<SystemLogs />} />
+              <Route path="/moderation-panel" element={<ModerationPanel />} />
+              <Route path="/panic-controls" element={<PanicControls />} />
+              <Route path="/recovery" element={<Recovery />} />
               <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
