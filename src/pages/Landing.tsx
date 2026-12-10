@@ -517,7 +517,7 @@ const Landing = () => {
                     className="text-base"
                   />
                   <p className="text-xs text-muted-foreground">
-                    3-20 characters. This nickname is yours for 3 days.
+                    3-20 characters. Your nickname is permanent — keep your recovery key safe.
                   </p>
                 </div>
 

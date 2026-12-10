@@ -32,7 +32,7 @@ interface ProfileUser {
   nickname: string;
   created_at: string;
   last_active: string | null;
-  expires_at: string;
+  expires_at: string | null;
   is_deleted: boolean;
   ban_reason?: string | null;
   ban_until?: string | null;
@@ -278,7 +278,7 @@ export const UserProfileDialog = ({
               <Row icon={CalendarDays} label="Joined" value={fmt(user.created_at)} />
               <Row icon={Clock} label="Last seen" value={isOnline ? "Active now" : fmt(user.last_active)} />
               <Row icon={MessageSquare} label="Messages" value={`${messageCount ?? 0}`} />
-              <Row icon={Hourglass} label="Session expires" value={fmt(user.expires_at)} />
+              <Row icon={Hourglass} label="Session expires" value={user.expires_at ? fmt(user.expires_at) : "Never"} />
             </div>
 
             {moderatorView && (

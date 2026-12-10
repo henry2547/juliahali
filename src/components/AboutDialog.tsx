@@ -61,7 +61,8 @@ export const AboutDialog = ({ open, onOpenChange }: Props) => {
                   <Clock className="h-4 w-4 text-primary mt-0.5 shrink-0" />
                   <span className="text-muted-foreground">
                     <span className="text-foreground font-medium">3-day ephemeral chats.</span>{" "}
-                    All messages and nicknames are automatically deleted after 3 days.
+                    All messages are automatically deleted after 3 days. Nicknames and recovery
+                    keys are kept.
                   </span>
                 </li>
                 <li className="flex gap-2">
@@ -78,10 +79,10 @@ export const AboutDialog = ({ open, onOpenChange }: Props) => {
             <section>
               <h3 className="font-semibold text-base mb-2">How It Works</h3>
               <ol className="space-y-2 list-decimal list-inside text-muted-foreground">
-                <li>Pick a nickname — it's yours for 3 days, no signup required.</li>
+                <li>Pick a nickname — it's yours for good, no signup required.</li>
                 <li>Choose a themed room that resonates with you.</li>
                 <li>Chat openly with the community or whisper privately 1-on-1.</li>
-                <li>After 3 days, everything is wiped clean. Fresh start, always.</li>
+                <li>Chats older than 3 days are wiped clean. Your nickname stays yours.</li>
               </ol>
             </section>
 
@@ -111,8 +112,8 @@ export const AboutDialog = ({ open, onOpenChange }: Props) => {
                     What happens to my chats after 3 days?
                   </AccordionTrigger>
                   <AccordionContent className="text-muted-foreground">
-                    Messages, your nickname, and reactions all auto-expire and are permanently
-                    deleted. There is no archive and no recovery.
+                    Messages and reactions auto-expire after 3 days and are permanently deleted.
+                    There is no archive and no recovery. Your nickname and recovery key stay.
                   </AccordionContent>
                 </AccordionItem>
                 <AccordionItem value="q4">

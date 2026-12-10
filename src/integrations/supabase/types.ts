@@ -17,20 +17,20 @@ export type Database = {
       active_nicknames: {
         Row: {
           created_at: string
-          expires_at: string
+          expires_at: string | null
           nickname: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
-          expires_at?: string
+          expires_at?: string | null
           nickname: string
           user_id: string
         }
         Update: {
           created_at?: string
-          expires_at?: string
+          expires_at?: string | null
           nickname?: string
           user_id?: string
         }
@@ -446,7 +446,7 @@ export type Database = {
           ban_reason: string | null
           ban_until: string | null
           created_at: string
-          expires_at: string
+          expires_at: string | null
           id: string
           is_deleted: boolean
           last_active: string | null
@@ -460,7 +460,7 @@ export type Database = {
           ban_reason?: string | null
           ban_until?: string | null
           created_at?: string
-          expires_at?: string
+          expires_at?: string | null
           id?: string
           is_deleted?: boolean
           last_active?: string | null
@@ -473,7 +473,7 @@ export type Database = {
           ban_reason?: string | null
           ban_until?: string | null
           created_at?: string
-          expires_at?: string
+          expires_at?: string | null
           id?: string
           is_deleted?: boolean
           last_active?: string | null
