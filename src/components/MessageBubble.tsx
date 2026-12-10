@@ -1,6 +1,28 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { formatMessageTime } from "@/utils/dateUtils";
-import { Reply, Flag, Eye, Check, CheckCheck, Clock, Bookmark } from "lucide-react";
+import {
+  Reply,
+  Flag,
+  Eye,
+  Check,
+  CheckCheck,
+  Clock,
+  Bookmark,
+  Copy,
+  Pencil,
+  Trash2,
+  UserRound,
+} from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { ReactionPicker } from "@/components/ReactionPicker";
 import { MessageReactions } from "@/components/MessageReactions";
@@ -28,6 +50,8 @@ interface MessageBubbleProps {
   isOwn: boolean;
   onReply: () => void;
   onDelete: (messageId: string) => void;
+  onEdit?: (message: Message) => void;
+  onJumpToReply?: (messageId: string) => void;
   currentUserId: string;
   replyToMessage?: Message | null;
   onWhisperRequest?: (userId: string, nickname: string) => void;
@@ -136,10 +160,37 @@ const BubbleTail = ({ isOwn }: { isOwn: boolean }) => (
   </svg>
 );
 
+const ActionRow = ({
+  icon: Icon,
+  label,
+  onClick,
+  destructive = false,
+}: {
+  icon: typeof Reply;
+  label: string;
+  onClick: () => void;
+  destructive?: boolean;
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className={cn(
+      "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors hover:bg-muted",
+      destructive && "text-destructive hover:bg-destructive/10"
+    )}
+  >
+    <Icon className="h-3.5 w-3.5" />
+    {label}
+  </button>
+);
+
 export const MessageBubble = ({ 
   message, 
   isOwn, 
   onReply, 
+  onDelete,
+  onEdit,
+  onJumpToReply,
   currentUserId,
   replyToMessage,
   onWhisperRequest,
@@ -152,6 +203,7 @@ export const MessageBubble = ({
   const [showReactionPicker, setShowReactionPicker] = useState(false);
   const [reactionRefreshKey, setReactionRefreshKey] = useState(0);
   const [showReportDialog, setShowReportDialog] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [bookmarked, setBookmarked] = useState(() => isBookmarked(message.id));
   const [showProfile, setShowProfile] = useState(false);
@@ -232,12 +284,82 @@ export const MessageBubble = ({
 
   return (
     <div className={cn("flex flex-col mb-1 relative overflow-x-hidden", isOwn ? "items-end" : "items-start")}>
-      {/* Reaction Picker */}
+      {/* Long-press / right-click menu: reactions + message actions */}
       {showReactionPicker && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setShowReactionPicker(false)} />
-          <div className={cn("absolute bottom-full mb-2 z-50", isOwn ? "right-0" : "left-0")}>
+          <div
+            className={cn(
+              "absolute bottom-full z-50 mb-2 w-60 max-w-[calc(100vw-2rem)] rounded-xl border bg-popover p-2 shadow-lg",
+              isOwn ? "right-0" : "left-0"
+            )}
+          >
             <ReactionPicker onReactionSelect={handleReactionSelect} />
+            <div className="mt-2 grid gap-0.5 border-t pt-2">
+              <ActionRow
+                icon={Reply}
+                label="Reply"
+                onClick={() => {
+                  setShowReactionPicker(false);
+                  onReply();
+                }}
+              />
+              <ActionRow
+                icon={Copy}
+                label="Copy text"
+                onClick={async () => {
+                  setShowReactionPicker(false);
+                  try {
+                    await navigator.clipboard.writeText(message.text);
+                    toast.success("Message copied");
+                  } catch {
+                    toast.error("Could not copy message");
+                  }
+                }}
+              />
+              {isOwn && !message.is_deleted && onEdit && !message.id.startsWith("temp-") && (
+                <ActionRow
+                  icon={Pencil}
+                  label="Edit message"
+                  onClick={() => {
+                    setShowReactionPicker(false);
+                    onEdit(message);
+                  }}
+                />
+              )}
+              {isOwn && !message.is_deleted && !message.id.startsWith("temp-") && (
+                <ActionRow
+                  icon={Trash2}
+                  label="Delete message"
+                  destructive
+                  onClick={() => {
+                    setShowReactionPicker(false);
+                    setShowDeleteConfirm(true);
+                  }}
+                />
+              )}
+              {!isOwn && !isDeletedAuthor && (
+                <>
+                  <ActionRow
+                    icon={UserRound}
+                    label="View profile"
+                    onClick={() => {
+                      setShowReactionPicker(false);
+                      setShowProfile(true);
+                    }}
+                  />
+                  <ActionRow
+                    icon={Flag}
+                    label="Report message"
+                    destructive
+                    onClick={() => {
+                      setShowReactionPicker(false);
+                      setShowReportDialog(true);
+                    }}
+                  />
+                </>
+              )}
+            </div>
           </div>
         </>
       )}
@@ -262,7 +384,7 @@ export const MessageBubble = ({
         <div
           ref={bubbleRef}
           className={cn(
-            "max-w-[85%] rounded-lg shadow-sm transition-all relative cursor-pointer inline-block group",
+            "animate-bubble-pop max-w-[85%] rounded-lg shadow-sm transition-all relative cursor-pointer inline-block group sm:max-w-[75%]",
             isOwn ? "rounded-br-none rounded-tr-lg" : "rounded-bl-none rounded-tl-lg"
           )}
           style={{
@@ -326,10 +448,21 @@ export const MessageBubble = ({
             )}
             
             {replyToMessage && (
-              <div className="bg-chat-bubble-reply/50 border-l-4 border-primary/40 rounded p-2 mb-2 text-xs">
-                <div className="font-semibold text-primary">{replyToMessage.nickname}</div>
-                <div className="opacity-70 truncate">{replyToMessage.text}</div>
-              </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onJumpToReply?.(replyToMessage.id);
+                }}
+                disabled={!onJumpToReply}
+                title="Jump to the original message"
+                className="mb-2 flex w-full flex-col gap-0.5 rounded border-l-4 border-primary/50 bg-chat-bubble-reply/60 p-2 text-left text-xs transition-colors enabled:hover:bg-chat-bubble-reply"
+              >
+                <span className="font-semibold text-primary">{replyToMessage.nickname}</span>
+                <span className="line-clamp-2 opacity-70">
+                  {replyToMessage.is_deleted ? "message removed" : replyToMessage.text}
+                </span>
+              </button>
             )}
 
             {/* Read-time indicator for long messages */}
@@ -409,6 +542,27 @@ export const MessageBubble = ({
         isOwn={isOwn}
         refreshKey={reactionRefreshKey}
       />
+
+      {/* Delete confirmation */}
+      <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this message?</AlertDialogTitle>
+            <AlertDialogDescription>
+              It will be removed for everyone in the room. This can't be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => onDelete(message.id)}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Report Dialog */}
       <ReportDialog

@@ -103,7 +103,9 @@ export const WhisperChat = ({
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") handleSend(); }}
-            className="flex-1 text-sm"
+            maxLength={2000}
+            enterKeyHint="send"
+            className="flex-1 text-base sm:text-sm"
             autoFocus
           />
           <Button size="icon" onClick={handleSend} disabled={!text.trim()} className="bg-primary hover:bg-primary/90 flex-shrink-0">

@@ -26,7 +26,7 @@ export const AboutDialog = ({ open, onOpenChange }: Props) => {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Heart className="h-5 w-5 text-primary" />
-            About Julia Hali
+            About Julia
           </DialogTitle>
           <DialogDescription>
             Anonymous, safe, and supportive conversations — built to leave no trace.
@@ -39,7 +39,7 @@ export const AboutDialog = ({ open, onOpenChange }: Props) => {
             <section>
               <h3 className="font-semibold text-base mb-1">Our Mission</h3>
               <p className="text-muted-foreground">
-                Julia Hali is a safe space for anyone who needs to be heard without
+                Julia is a safe space for anyone who needs to be heard without
                 fear of judgment. We believe healing conversations should be
                 anonymous, gentle, and free — open to anyone with an internet
                 connection.
@@ -91,7 +91,7 @@ export const AboutDialog = ({ open, onOpenChange }: Props) => {
               <Accordion type="single" collapsible className="w-full">
                 <AccordionItem value="q1">
                   <AccordionTrigger className="text-sm">
-                    Is Julia Hali really free?
+                    Is Julia really free?
                   </AccordionTrigger>
                   <AccordionContent className="text-muted-foreground">
                     Yes — and there are no ads, no tracking pixels, and no accounts to sell.
@@ -129,7 +129,7 @@ export const AboutDialog = ({ open, onOpenChange }: Props) => {
                     Is this a substitute for professional help?
                   </AccordionTrigger>
                   <AccordionContent className="text-muted-foreground">
-                    No. Julia Hali is a peer-support community, not a clinical service. If
+                    No. Julia is a peer-support community, not a clinical service. If
                     you're in crisis, please reach out to a local helpline or a qualified
                     professional.
                   </AccordionContent>

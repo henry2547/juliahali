@@ -9,7 +9,7 @@ import {
 import { Menu, HelpCircle, Search, Users, Moon, Sun, ShieldAlert } from "lucide-react";
 import { WhisperInbox } from "@/components/WhisperInbox";
 import { useTheme } from "next-themes";
-import { supabase } from "@/integrations/supabase/client";
+import { quickExit } from "@/utils/quickExit";
 
 interface ChatHeaderMenuProps {
   onShowHelp: () => void;
@@ -19,6 +19,7 @@ interface ChatHeaderMenuProps {
   showActiveUsers: boolean;
   whisperProps: {
     pendingRequests: any[];
+    outgoingPending?: any[];
     acceptedChats: any[];
     currentUserId: string;
     onAccept: (id: string) => void;
@@ -48,7 +49,14 @@ export const ChatHeaderMenu = ({
       {/* Hamburger for the rest */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button data-tour="menu" variant="ghost" size="icon" className="h-8 w-8">
+          <Button
+            data-tour="menu"
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            aria-label="Open chat menu"
+            title="Menu"
+          >
             <Menu className="h-5 w-5" />
           </Button>
         </DropdownMenuTrigger>
@@ -77,22 +85,7 @@ export const ChatHeaderMenu = ({
           <DropdownMenuSeparator />
           <DropdownMenuItem
             className="text-destructive focus:text-destructive"
-            onSelect={async () => {
-              try {
-                await supabase.auth.signOut();
-              } catch {
-                // ignore
-              }
-              const keysToRemove = Object.keys(localStorage).filter(
-                (k) =>
-                  (k.startsWith("julia-hali") && !k.startsWith("julia-hali-reclaim:")) ||
-                  k.startsWith("sb-")
-              );
-              keysToRemove.forEach((k) => localStorage.removeItem(k));
-              sessionStorage.clear();
-              sessionStorage.setItem("julia-hali-just-logged-out", "1");
-              window.location.replace("/");
-            }}
+            onSelect={() => void quickExit()}
           >
             <ShieldAlert className="h-4 w-4 mr-2" />
             Quick Exit

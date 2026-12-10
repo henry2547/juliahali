@@ -8,42 +8,43 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
-    --foreground: 220 20% 20%;
+    /* Julia brand palette: teal, olive, terracotta on warm cream */
+    --background: 40 33% 97%;
+    --foreground: 192 28% 14%;
 
     --card: 0 0% 100%;
-    --card-foreground: 220 20% 20%;
+    --card-foreground: 192 28% 14%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 220 20% 20%;
+    --popover-foreground: 192 28% 14%;
 
-    --primary: 200 85% 45%;
+    --primary: 187 52% 27%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 15% 92%;
-    --secondary-foreground: 220 20% 20%;
+    --secondary: 40 24% 92%;
+    --secondary-foreground: 192 25% 18%;
 
-    --muted: 210 15% 95%;
-    --muted-foreground: 220 10% 50%;
+    --muted: 40 22% 94%;
+    --muted-foreground: 192 12% 40%;
 
-    --accent: 165 70% 50%;
+    --accent: 88 36% 38%;
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 75% 55%;
+    --destructive: 14 62% 47%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 220 15% 88%;
-    --input: 220 15% 88%;
-    --ring: 200 85% 45%;
+    --border: 40 18% 85%;
+    --input: 40 18% 85%;
+    --ring: 187 52% 27%;
 
-    --radius: 1rem;
+    --radius: 0.9rem;
 
-    --chat-bubble-sent: 142 70% 85%;
-    --chat-bubble-sent-foreground: 220 20% 20%;
+    --chat-bubble-sent: 145 36% 86%;
+    --chat-bubble-sent-foreground: 192 28% 15%;
     --chat-bubble-received: 0 0% 100%;
-    --chat-bubble-received-foreground: 220 20% 20%;
-    --chat-bubble-reply: 142 40% 95%;
-    --chat-background: 220 15% 96%;
+    --chat-bubble-received-foreground: 192 28% 15%;
+    --chat-bubble-reply: 40 30% 93%;
+    --chat-background: 40 26% 94%;
     
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
@@ -58,40 +59,40 @@ All colors MUST be HSL.
   }
 
   .dark {
-    --background: 220 25% 12%;
-    --foreground: 210 20% 95%;
+    --background: 192 30% 9%;
+    --foreground: 40 24% 94%;
 
-    --card: 220 25% 15%;
-    --card-foreground: 210 20% 95%;
+    --card: 192 26% 12%;
+    --card-foreground: 40 24% 94%;
 
-    --popover: 220 25% 15%;
-    --popover-foreground: 210 20% 95%;
+    --popover: 192 26% 12%;
+    --popover-foreground: 40 24% 94%;
 
-    --primary: 200 85% 50%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 183 46% 52%;
+    --primary-foreground: 192 40% 8%;
 
-    --secondary: 220 20% 20%;
-    --secondary-foreground: 210 20% 95%;
+    --secondary: 192 20% 18%;
+    --secondary-foreground: 40 24% 94%;
 
-    --muted: 220 20% 18%;
-    --muted-foreground: 220 10% 60%;
+    --muted: 192 20% 16%;
+    --muted-foreground: 40 12% 66%;
 
-    --accent: 165 70% 45%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 88 34% 52%;
+    --accent-foreground: 192 40% 8%;
 
-    --destructive: 0 75% 50%;
+    --destructive: 14 65% 56%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 220 20% 22%;
-    --input: 220 20% 22%;
-    --ring: 200 85% 50%;
+    --border: 192 18% 21%;
+    --input: 192 18% 21%;
+    --ring: 183 46% 52%;
 
-    --chat-bubble-sent: 142 50% 35%;
-    --chat-bubble-sent-foreground: 210 20% 95%;
-    --chat-bubble-received: 220 20% 20%;
-    --chat-bubble-received-foreground: 210 20% 95%;
-    --chat-bubble-reply: 142 30% 25%;
-    --chat-background: 220 25% 10%;
+    --chat-bubble-sent: 183 38% 28%;
+    --chat-bubble-sent-foreground: 40 30% 95%;
+    --chat-bubble-received: 192 22% 16%;
+    --chat-bubble-received-foreground: 40 30% 95%;
+    --chat-bubble-reply: 192 22% 20%;
+    --chat-background: 192 34% 7%;
 
     --sidebar-background: 240 5.9% 10%;
     --sidebar-foreground: 240 4.8% 95.9%;
@@ -111,7 +112,19 @@ All colors MUST be HSL.
 
   body {
     @apply bg-background text-foreground;
+    font-family: ui-rounded, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   }
+}
+
+/* WhatsApp-style chat wallpaper: a quiet dot pattern over the chat background */
+.chat-wallpaper {
+  background-color: hsl(var(--chat-background));
+  background-image: radial-gradient(
+    hsl(var(--foreground) / 0.06) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+  background-position: 0 0;
 }
 
 @keyframes fade-in {
@@ -127,6 +140,52 @@ All colors MUST be HSL.
 
 .animate-fade-in {
   animation: fade-in 0.2s ease-out;
+}
+
+@keyframes splash-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-splash-in {
+  animation: splash-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes bubble-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-bubble-pop {
+  animation: bubble-pop 0.16s ease-out;
+}
+
+/* Highlight flash when jumping to a quoted message */
+@keyframes reply-flash {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 hsl(var(--primary) / 0);
+  }
+  30% {
+    box-shadow: 0 0 0 3px hsl(var(--primary) / 0.45);
+  }
+}
+
+.reply-flash {
+  animation: reply-flash 1.6s ease-in-out;
+  border-radius: 0.6rem;
 }
 
 .fill-chat-bubble-sent {

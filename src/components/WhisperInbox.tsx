@@ -17,6 +17,7 @@ interface DmRequest {
 
 interface WhisperInboxProps {
   pendingRequests: DmRequest[];
+  outgoingPending?: DmRequest[];
   acceptedChats: DmRequest[];
   currentUserId: string;
   onAccept: (id: string) => void;
@@ -26,6 +27,7 @@ interface WhisperInboxProps {
 
 export const WhisperInbox = ({
   pendingRequests,
+  outgoingPending = [],
   acceptedChats,
   currentUserId,
   onAccept,
@@ -46,7 +48,7 @@ export const WhisperInbox = ({
           )}
         </Button>
       </SheetTrigger>
-      <SheetContent side="right" className="w-80">
+      <SheetContent side="right" className="w-[88vw] sm:w-80">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
             <MessageSquareDashed className="h-5 w-5 text-primary" />
@@ -82,6 +84,33 @@ export const WhisperInbox = ({
             </div>
           )}
 
+          {/* Sent requests waiting for acceptance */}
+          {outgoingPending.length > 0 && (
+            <div className="mb-6">
+              <p className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wide">
+                Waiting for a reply
+              </p>
+              <div className="space-y-2">
+                {outgoingPending.map((req) => (
+                  <div key={req.id} className="flex items-center justify-between rounded-lg border bg-muted/50 p-3">
+                    <div>
+                      <p className="text-sm font-medium">{req.receiver_nickname}</p>
+                      <p className="text-[10px] text-muted-foreground">Whisper request sent</p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 text-xs text-destructive hover:bg-destructive/10"
+                      onClick={() => onReject(req.id)}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Active chats */}
           {acceptedChats.length > 0 && (
             <div className="mb-6">
@@ -109,7 +138,7 @@ export const WhisperInbox = ({
             </div>
           )}
 
-          {pendingRequests.length === 0 && acceptedChats.length === 0 && (
+          {pendingRequests.length === 0 && acceptedChats.length === 0 && outgoingPending.length === 0 && (
             <div className="text-center py-12 text-muted-foreground">
               <MessageSquareDashed className="h-10 w-10 mx-auto mb-3 opacity-30" />
               <p className="text-sm">No whispers yet</p>

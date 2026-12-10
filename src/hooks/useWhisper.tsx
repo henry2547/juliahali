@@ -2,6 +2,11 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { RealtimeChannel } from "@supabase/supabase-js";
+import {
+  appendWhisperMessage,
+  receiveWhisperMessage,
+  type WhisperMessage,
+} from "@/utils/whisperMessages";
 
 interface DmRequest {
   id: string;
@@ -13,21 +18,21 @@ interface DmRequest {
   created_at: string;
 }
 
-interface WhisperMessage {
-  id: string;
-  text: string;
-  nickname: string;
-  senderId: string;
-  timestamp: string;
-}
-
+/**
+ * Whisper = ephemeral private chat.
+ *
+ * Messages are broadcast over a channel whose name includes the DM request's
+ * unguessable UUID, so only the two participants (who can read that request
+ * through RLS) know where to listen. Nothing is written to the database, so
+ * closing the tab or the chat wipes the conversation.
+ */
 export const useWhisper = (currentUserId: string | undefined, currentNickname: string | undefined) => {
   const [pendingRequests, setPendingRequests] = useState<DmRequest[]>([]);
   const [activeChat, setActiveChat] = useState<DmRequest | null>(null);
   const [whisperMessages, setWhisperMessages] = useState<WhisperMessage[]>([]);
   const channelRef = useRef<RealtimeChannel | null>(null);
 
-  // Load pending DM requests
+  // Load DM requests involving this user
   const loadRequests = useCallback(async () => {
     if (!currentUserId) return;
     const { data } = await supabase
@@ -90,6 +95,7 @@ export const useWhisper = (currentUserId: string | undefined, currentNickname: s
   // Send a whisper request
   const sendRequest = async (receiverId: string, receiverNickname: string) => {
     if (!currentUserId || !currentNickname) return;
+    if (receiverId === currentUserId) return;
     try {
       const { error } = await supabase.from("dm_requests").insert({
         sender_id: currentUserId,
@@ -126,7 +132,7 @@ export const useWhisper = (currentUserId: string | undefined, currentNickname: s
     }
   };
 
-  // Reject a request
+  // Reject / cancel a request
   const rejectRequest = async (requestId: string) => {
     try {
       const { error } = await supabase
@@ -141,17 +147,32 @@ export const useWhisper = (currentUserId: string | undefined, currentNickname: s
     }
   };
 
+  const teardownChannel = useCallback(() => {
+    if (channelRef.current) {
+      supabase.removeChannel(channelRef.current);
+      channelRef.current = null;
+    }
+  }, []);
+
   // Open an ephemeral chat via Realtime Broadcast
   const openChat = (request: DmRequest) => {
+    teardownChannel();
     setActiveChat(request);
     setWhisperMessages([]);
 
-    // Join a broadcast channel unique to this DM pair
-    const channelName = `whisper-${[request.sender_id, request.receiver_id].sort().join("-")}`;
-    const channel = supabase.channel(channelName)
+    // The request UUID is only readable by the two participants (RLS), which
+    // keeps the channel name unguessable for everyone else.
+    const participants = [request.sender_id, request.receiver_id];
+    const channelName = `whisper-${request.id}`;
+
+    const channel = supabase
+      .channel(channelName, { config: { broadcast: { self: false } } })
       .on("broadcast", { event: "whisper-msg" }, (payload) => {
-        const msg = payload.payload as WhisperMessage;
-        setWhisperMessages((prev) => [...prev, msg]);
+        const msg = payload.payload as WhisperMessage | undefined;
+        // Drops our own echo, third parties and duplicates in one place.
+        setWhisperMessages((prev) =>
+          receiveWhisperMessage(prev, msg, currentUserId ?? "", participants)
+        );
       })
       .subscribe();
 
@@ -160,15 +181,19 @@ export const useWhisper = (currentUserId: string | undefined, currentNickname: s
 
   // Send a whisper message (broadcast only, no persistence)
   const sendWhisperMessage = async (text: string) => {
-    if (!channelRef.current || !currentUserId || !currentNickname) return;
+    const clean = text.trim().slice(0, 2000);
+    if (!channelRef.current || !currentUserId || !currentNickname || !clean) return;
+
     const msg: WhisperMessage = {
       id: crypto.randomUUID(),
-      text,
+      text: clean,
       nickname: currentNickname,
       senderId: currentUserId,
       timestamp: new Date().toISOString(),
     };
-    setWhisperMessages((prev) => [...prev, msg]);
+
+    setWhisperMessages((prev) => appendWhisperMessage(prev, msg));
+
     await channelRef.current.send({
       type: "broadcast",
       event: "whisper-msg",
@@ -178,21 +203,36 @@ export const useWhisper = (currentUserId: string | undefined, currentNickname: s
 
   // Close the chat (auto-destruct)
   const closeChat = () => {
-    if (channelRef.current) {
-      supabase.removeChannel(channelRef.current);
-      channelRef.current = null;
-    }
+    teardownChannel();
     setActiveChat(null);
     setWhisperMessages([]);
   };
 
+  // Closing the tab also drops the channel and the in-memory conversation.
+  useEffect(() => {
+    const handlePageHide = () => {
+      teardownChannel();
+      setActiveChat(null);
+      setWhisperMessages([]);
+    };
+    window.addEventListener("pagehide", handlePageHide);
+    return () => {
+      window.removeEventListener("pagehide", handlePageHide);
+      teardownChannel();
+    };
+  }, [teardownChannel]);
+
   const incomingPending = pendingRequests.filter(
     (r) => r.receiver_id === currentUserId && r.status === "pending"
+  );
+  const outgoingPending = pendingRequests.filter(
+    (r) => r.sender_id === currentUserId && r.status === "pending"
   );
   const acceptedChats = pendingRequests.filter((r) => r.status === "accepted");
 
   return {
     pendingRequests: incomingPending,
+    outgoingPending,
     acceptedChats,
     allRequests: pendingRequests,
     sendRequest,
