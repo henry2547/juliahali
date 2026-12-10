@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.reclaim_by_key(text) FROM anon; GRANT EXECUTE ON FUNCTION public.reclaim_by_key(text) TO authenticated;

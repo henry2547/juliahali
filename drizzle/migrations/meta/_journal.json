@@ -8,6 +8,27 @@
       "when": 1795650916598,
       "tag": "0000_notification_preferences_and_push_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796938406687,
+      "tag": "0001_fix_reclaim_key_hashing",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796938414505,
+      "tag": "0002_add_reclaim_by_key",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796938430787,
+      "tag": "0003_restrict_reclaim_by_key_to_authenticated",
+      "breakpoints": true
     }
   ]
 }
