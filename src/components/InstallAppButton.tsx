@@ -75,8 +75,8 @@ export const InstallAppButton = () => {
   return (
     <div
       className={cn(
-        "fixed top-4 right-4 z-50 sm:top-6 sm:right-6",
-        "animate-in slide-in-from-top-4 fade-in duration-500"
+        "fixed bottom-4 right-4 z-40 sm:bottom-6 sm:right-6",
+        "animate-in slide-in-from-bottom-4 fade-in duration-500"
       )}
     >
       <div className="relative flex items-center gap-1">

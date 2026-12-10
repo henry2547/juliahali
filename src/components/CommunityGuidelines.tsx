@@ -19,7 +19,7 @@ export const CommunityGuidelines = ({ onAccept }: CommunityGuidelinesProps) => {
 
   return (
     <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-card rounded-2xl border shadow-lg p-6 space-y-6 animate-fade-in">
+      <div className="max-h-[90dvh] w-full max-w-md space-y-5 overflow-y-auto rounded-2xl border bg-card p-5 shadow-lg animate-fade-in sm:space-y-6 sm:p-6">
         <div className="text-center space-y-2">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-primary/10 mb-2">
             <Shield className="h-7 w-7 text-primary" />

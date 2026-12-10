@@ -9,7 +9,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useNotificationPrefs } from "@/hooks/useNotificationPrefs";
 import { useNotifications } from "@/hooks/useNotifications";
-import { Bell, Volume2, Type } from "lucide-react";
+import { Bell, Volume2, Type, KeyRound } from "lucide-react";
+import { ReclaimKeyDialog } from "@/components/ReclaimKeyDialog";
+import {
+  getReclaimToken,
+  setReclaimToken,
+  generateReclaimToken,
+} from "@/utils/reclaimToken";
+import { bindReclaimKey } from "@/utils/reclaimAccount";
 
 interface SettingsDialogProps {
   open: boolean;
@@ -21,8 +28,32 @@ interface SettingsDialogProps {
 export const SettingsDialog = ({ open, onOpenChange, currentUser, onUserUpdate }: SettingsDialogProps) => {
   const [newNickname, setNewNickname] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
+  const [showKeyDialog, setShowKeyDialog] = useState(false);
+  const [keyLoading, setKeyLoading] = useState(false);
   const { prefs, update } = useNotificationPrefs();
   const { permission, requestPermission, isSupported } = useNotifications();
+
+  const handleShowRecoveryKey = async () => {
+    if (!currentUser?.nickname) return;
+    setKeyLoading(true);
+    try {
+      let key = getReclaimToken(currentUser.nickname);
+      if (!key) {
+        key = generateReclaimToken();
+        const bound = await bindReclaimKey(currentUser.id, key);
+        if (!bound.ok) throw new Error(bound.error ?? "Could not bind recovery key");
+        setReclaimToken(currentUser.nickname, key);
+      }
+      setRecoveryKey(key);
+      setShowKeyDialog(true);
+    } catch (error) {
+      console.error("Could not prepare recovery key:", error);
+      toast.error("Could not prepare your recovery key");
+    } finally {
+      setKeyLoading(false);
+    }
+  };
 
   const handleDesktopToggle = async (checked: boolean) => {
     if (checked && permission !== "granted") {
@@ -83,6 +114,10 @@ export const SettingsDialog = ({ open, onOpenChange, currentUser, onUserUpdate }
           user_id: currentUser.id,
         });
 
+      // Keep the same recovery key bound to the renamed nickname on this device
+      const carriedKey = getReclaimToken(currentUser.nickname);
+      if (carriedKey) setReclaimToken(newNickname.trim(), carriedKey);
+
       onUserUpdate(updatedUser);
       toast.success("Nickname updated successfully");
       setNewNickname("");
@@ -96,8 +131,9 @@ export const SettingsDialog = ({ open, onOpenChange, currentUser, onUserUpdate }
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Settings</DialogTitle>
           <DialogDescription>
@@ -137,6 +173,25 @@ export const SettingsDialog = ({ open, onOpenChange, currentUser, onUserUpdate }
             >
               {isLoading ? "Updating..." : "Update Nickname"}
             </Button>
+
+            <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
+              <div className="flex items-center gap-2">
+                <KeyRound className="h-4 w-4 text-primary" />
+                <Label className="font-medium">Recovery key</Label>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                A 64-character key bound to this nickname. Download it to restore your account
+                on another device.
+              </p>
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={handleShowRecoveryKey}
+                disabled={keyLoading}
+              >
+                {keyLoading ? "Preparing..." : "View & download key"}
+              </Button>
+            </div>
           </TabsContent>
 
           <TabsContent value="notifications" className="space-y-4">
@@ -212,6 +267,13 @@ export const SettingsDialog = ({ open, onOpenChange, currentUser, onUserUpdate }
           </TabsContent>
         </Tabs>
       </DialogContent>
-    </Dialog>
+      </Dialog>
+      <ReclaimKeyDialog
+        open={showKeyDialog}
+        onOpenChange={setShowKeyDialog}
+        nickname={currentUser?.nickname ?? ""}
+        token={recoveryKey ?? ""}
+      />
+    </>
   );
 };

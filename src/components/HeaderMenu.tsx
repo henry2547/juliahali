@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { quickExit } from "@/utils/quickExit";
 
 interface HeaderMenuProps {
   onShowHelp: () => void;
@@ -33,9 +33,11 @@ interface HeaderMenuProps {
   onShowDeleteAccount?: () => void;
 }
 
-const INVITE_URL = "https://juliahali.lovable.app";
 const INVITE_TEXT =
-  "Join me on Julia Hali — a safe, anonymous space for supportive conversations. No signup, chats vanish after 3 days. ";
+  "Join me on Julia — a safe, anonymous space for supportive conversations. No signup, chats vanish after 3 days. ";
+
+const inviteUrl = () =>
+  typeof window === "undefined" ? "" : window.location.origin;
 
 export const HeaderMenu = ({
   onShowHelp,
@@ -50,9 +52,9 @@ export const HeaderMenu = ({
 
   const handleInvite = async () => {
     const shareData = {
-      title: "Julia Hali",
+      title: "Julia",
       text: INVITE_TEXT,
-      url: INVITE_URL,
+      url: inviteUrl(),
     };
     try {
       if (typeof navigator !== "undefined" && navigator.share) {
@@ -63,7 +65,7 @@ export const HeaderMenu = ({
       // user cancelled or share failed — fall through to clipboard
     }
     try {
-      await navigator.clipboard.writeText(`${INVITE_TEXT}${INVITE_URL}`);
+      await navigator.clipboard.writeText(`${INVITE_TEXT}${inviteUrl()}`);
       toast.success("Invite link copied to clipboard");
     } catch {
       toast.error("Could not copy link. Try again.");
@@ -73,7 +75,7 @@ export const HeaderMenu = ({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="h-8 w-8">
+        <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Open menu" title="Menu">
           <Menu className="h-5 w-5" />
         </Button>
       </DropdownMenuTrigger>
@@ -135,22 +137,7 @@ export const HeaderMenu = ({
         )}
         <DropdownMenuItem
           className="text-destructive focus:text-destructive"
-          onSelect={async () => {
-            try {
-              await supabase.auth.signOut();
-            } catch {
-              // ignore
-            }
-            const keysToRemove = Object.keys(localStorage).filter(
-              (k) =>
-                (k.startsWith("julia-hali") && !k.startsWith("julia-hali-reclaim:")) ||
-                k.startsWith("sb-")
-            );
-            keysToRemove.forEach((k) => localStorage.removeItem(k));
-            sessionStorage.clear();
-            sessionStorage.setItem("julia-hali-just-logged-out", "1");
-            window.location.replace("/");
-          }}
+          onSelect={() => void quickExit()}
         >
           <ShieldAlert className="h-4 w-4 mr-2" />
           Quick Exit

@@ -18,6 +18,8 @@ import { AboutDialog } from "@/components/AboutDialog";
 import { BookmarksDialog } from "@/components/BookmarksDialog";
 import { DeleteAccountDialog } from "@/components/DeleteAccountDialog";
 import { syncBookmarksFromServer } from "@/utils/bookmarks";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { usePageMeta } from "@/hooks/usePageMeta";
 
 interface Room {
   id: string;
@@ -46,6 +48,11 @@ const Rooms = () => {
   const navigate = useNavigate();
   const { activeUsers } = useActiveUsers();
   const { mentionRooms, markRoomSeen } = useMentionBadges(currentUser?.nickname);
+
+  usePageMeta(
+    "Rooms · Julia",
+    "Choose a supportive room on Julia — anonymous chat for mental health, relationships, identity, healing, student life and positive vibes."
+  );
 
   useEffect(() => {
     checkAuth();
@@ -103,21 +110,31 @@ const Rooms = () => {
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card/80 backdrop-blur-md sticky top-0 z-50">
         <div className="container mx-auto px-4 py-3 flex justify-between items-center">
-          <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl font-bold text-primary truncate">Julia</h1>
-            {currentUser && (
-              <p className="text-xs sm:text-sm text-muted-foreground truncate">Welcome, {currentUser.nickname}</p>
-            )}
+          <div className="flex min-w-0 items-center gap-2">
+            <img
+              src="/julia-logo.jpg"
+              alt="Julia logo"
+              className="h-9 w-9 flex-shrink-0 rounded-xl object-cover shadow-sm ring-1 ring-border"
+            />
+            <div className="min-w-0">
+              <h1 className="truncate text-xl font-bold text-primary sm:text-2xl">Julia</h1>
+              {currentUser && (
+                <p className="truncate text-xs text-muted-foreground sm:text-sm">Welcome, {currentUser.nickname}</p>
+              )}
+            </div>
           </div>
-          <HeaderMenu
-            onShowHelp={() => setShowHelp(true)}
-            onShowSettings={() => setShowSettings(true)}
-            showSettings
-            onShowSavedAffirmations={() => setShowSaved(true)}
-            onShowAbout={() => setShowAbout(true)}
-            onShowBookmarks={() => setShowBookmarks(true)}
-            onShowDeleteAccount={() => setShowDelete(true)}
-          />
+          <div className="flex items-center gap-1">
+            <ThemeToggle className="h-8 w-8" />
+            <HeaderMenu
+              onShowHelp={() => setShowHelp(true)}
+              onShowSettings={() => setShowSettings(true)}
+              showSettings
+              onShowSavedAffirmations={() => setShowSaved(true)}
+              onShowAbout={() => setShowAbout(true)}
+              onShowBookmarks={() => setShowBookmarks(true)}
+              onShowDeleteAccount={() => setShowDelete(true)}
+            />
+          </div>
         </div>
       </header>
 

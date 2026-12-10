@@ -1,13 +1,16 @@
 import { cn } from "@/lib/utils";
-import juliaLogo from "@/assets/julia-logo.png";
 
+const juliaLogo = "/julia-logo.jpg";
+
+// Earthy, brand-adjacent gradients so avatars stay distinct without the
+// off-brand blues/purples.
 const PALETTE = [
-  "from-emerald-400 to-teal-600",
-  "from-amber-400 to-orange-600",
-  "from-sky-400 to-indigo-600",
-  "from-rose-400 to-pink-600",
-  "from-lime-400 to-green-600",
-  "from-violet-400 to-purple-600",
+  "from-teal-500 to-emerald-700",
+  "from-amber-500 to-orange-700",
+  "from-lime-500 to-green-700",
+  "from-rose-500 to-red-700",
+  "from-cyan-500 to-teal-700",
+  "from-orange-500 to-amber-700",
 ];
 
 const hash = (s: string) => {

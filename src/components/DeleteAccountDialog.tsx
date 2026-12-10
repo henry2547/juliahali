@@ -38,6 +38,7 @@ export const DeleteAccountDialog = ({ open, onOpenChange }: Props) => {
       );
       keysToRemove.forEach((k) => localStorage.removeItem(k));
       sessionStorage.clear();
+      sessionStorage.setItem("julia-splash-shown", "1");
       sessionStorage.setItem("julia-hali-account-deleted", "1");
       window.location.replace("/");
     } catch (err) {

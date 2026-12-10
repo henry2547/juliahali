@@ -1,3 +1,4 @@
+import { useCallback, useState } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -11,30 +12,55 @@ import NotFound from "./pages/NotFound";
 import Moderation from "./pages/Moderation";
 import OAuthConsent from "./pages/OAuthConsent";
 import OfflineOverlay from "./components/OfflineOverlay";
+import SplashScreen from "./components/SplashScreen";
 
 const queryClient = new QueryClient();
 
-const App = () => (
-  <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <OfflineOverlay />
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Landing />} />
-            <Route path="/rooms" element={<Rooms />} />
-            <Route path="/room/:roomId" element={<ChatRoom />} />
-            <Route path="/moderation" element={<Moderation />} />
-            <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
-      </TooltipProvider>
-    </QueryClientProvider>
-  </ThemeProvider>
-);
+const SPLASH_KEY = "julia-splash-shown";
+
+const readSplashSeen = () => {
+  try {
+    return sessionStorage.getItem(SPLASH_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
+const App = () => {
+  const [showSplash, setShowSplash] = useState(() => !readSplashSeen());
+
+  const finishSplash = useCallback(() => {
+    try {
+      sessionStorage.setItem(SPLASH_KEY, "1");
+    } catch {
+      // ignore storage errors
+    }
+    setShowSplash(false);
+  }, []);
+
+  return (
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <OfflineOverlay />
+          {showSplash && <SplashScreen onDone={finishSplash} />}
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<Landing />} />
+              <Route path="/rooms" element={<Rooms />} />
+              <Route path="/room/:roomId" element={<ChatRoom />} />
+              <Route path="/moderation" element={<Moderation />} />
+              <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
+              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
+  );
+};
 
 export default App;

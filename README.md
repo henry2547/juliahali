@@ -1,13 +1,13 @@
-# Julia Hali Chat
+# Julia
 
 **Prompt:**
-Build a **modern, secure, and anonymous chat web app** called **Julia Hali** using **Next.js 14** (frontend) and **Firebase** (backend: Firestore, Authentication, Storage, Cloud Functions).
+Build a **modern, secure, and anonymous chat web app** called **Julia** using **Next.js 14** (frontend) and **Firebase** (backend: Firestore, Authentication, Storage, Cloud Functions).
 
 ---
 
 ### 🔹 Core Idea
 
-Julia Hali is an **anonymous chat platform** for open and supportive conversations.
+Julia is an **anonymous chat platform** for open and supportive conversations.
 Users join with a **nickname**, not a real name.
 Chats are **temporary** (expire in 3 days).
 The UI and experience should feel close to **WhatsApp**, but with privacy and community safety first.

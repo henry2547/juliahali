@@ -1,13 +1,13 @@
 {
-  "name": "Julia — Anonymous Safe Chat",
+  "name": "Julia — Anonymous, Supportive Chat",
   "short_name": "Julia",
-  "description": "Anonymous, supportive conversations. Safe spaces for mental health, relationships, and community.",
+  "description": "Privacy-first anonymous chat. Join with a nickname, talk in supportive rooms or private whispers, and leave no trace — chats disappear after 3 days.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#1a5f5f",
-  "theme_color": "#1a5f5f",
+  "background_color": "#faf8f3",
+  "theme_color": "#1d6b70",
   "categories": ["social", "lifestyle", "communication"],
   "icons": [
     {

@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { UserAvatar } from "@/components/UserAvatar";
 import { formatMessageTime } from "@/utils/dateUtils";
+import { getReclaimToken, setReclaimToken } from "@/utils/reclaimToken";
 import {
   MessageSquareDashed,
   CalendarDays,
@@ -154,6 +155,10 @@ export const UserProfileDialog = ({
       if (error) throw error;
 
       await supabase.from("active_nicknames").insert({ nickname: nick, user_id: user.id });
+
+      // Keep the recovery key reachable under the new nickname on this device
+      const carriedKey = getReclaimToken(user.nickname);
+      if (carriedKey) setReclaimToken(nick, carriedKey);
 
       setUser((u) => (u ? { ...u, nickname: nick } : u));
       onNicknameUpdated?.(updated);

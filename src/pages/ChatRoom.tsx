@@ -3,7 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ArrowLeft, Send, Reply, X, Loader2 } from "lucide-react";
+import { ArrowLeft, Send, Reply, X, Loader2, Pencil, Check, MessageCircle } from "lucide-react";
 import { ChatSkeleton } from "@/components/ChatSkeleton";
 import { HelpDialog } from "@/components/HelpDialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -31,6 +31,8 @@ import { useBackgroundNotifier } from "@/hooks/useBackgroundNotifier";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useNotificationPrefs } from "@/hooks/useNotificationPrefs";
 import BannedScreen from "@/components/BannedScreen";
+import { usePageMeta } from "@/hooks/usePageMeta";
+import { mergeIncomingMessage, replaceOptimisticMessage } from "@/utils/messageMerge";
 
 interface Message {
   id: string;
@@ -70,6 +72,10 @@ const ChatRoom = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [messagesLoaded, setMessagesLoaded] = useState(false);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const [editingMessage, setEditingMessage] = useState<Message | null>(null);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(null);
+  const sendingRef = useRef(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
@@ -97,6 +103,9 @@ const ChatRoom = () => {
   // Reload draft when switching rooms
   useEffect(() => {
     if (!roomId) return;
+    setEditingMessage(null);
+    setReplyTo(null);
+    setSelectedUserId(null);
     try {
       setMessageText(localStorage.getItem(`julia-hali-draft-${roomId}`) || "");
     } catch {
@@ -121,6 +130,13 @@ const ChatRoom = () => {
   }, [messageText, roomId]);
 
   const roomTheme = useMemo(() => getRoomTheme(room?.theme), [room?.theme]);
+
+  usePageMeta(
+    room ? `${room.name} · Julia` : "Julia · Chat",
+    room
+      ? `Join the ${room.name} room on Julia — anonymous, supportive conversation that disappears after 3 days.`
+      : "Anonymous, supportive chat rooms on Julia."
+  );
 
   // Debounce "others online" so rapid join/leave churn doesn't flicker
   // the seen indicators. Increases apply immediately; decreases wait 5s.
@@ -406,13 +422,17 @@ const ChatRoom = () => {
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && replyTo) {
+      if (e.key !== "Escape") return;
+      if (editingMessage) {
+        setEditingMessage(null);
+        setMessageText("");
+      } else if (replyTo) {
         setReplyTo(null);
       }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [replyTo]);
+  }, [replyTo, editingMessage]);
 
   const scrollToBottom = () => {
     scrollRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -509,15 +529,8 @@ const ChatRoom = () => {
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `room_id=eq.${roomId}` },
         (payload) => {
           const newMessage = payload.new as Message;
-          setMessages((prev) => {
-            const hasTemp = prev.some((msg) => msg.id.startsWith("temp-"));
-            if (hasTemp) {
-              const withoutTemp = prev.filter((msg) => !msg.id.startsWith("temp-"));
-              return [...withoutTemp, newMessage];
-            }
-            if (prev.some((msg) => msg.id === newMessage.id)) return prev;
-            return [...prev, newMessage];
-          });
+          // Realtime can echo our own insert — never show a message twice.
+          setMessages((prev) => mergeIncomingMessage(prev, newMessage));
         }
       )
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `room_id=eq.${roomId}` },
@@ -536,20 +549,64 @@ const ChatRoom = () => {
   };
 
   const handleSendMessage = async () => {
-    if (!messageText.trim() || !currentUser) return;
+    const raw = messageText.trim();
+    if (!raw || !currentUser || sendingRef.current) return;
 
-    const cleanText = sanitizeMessage(messageText.trim());
-    if (containsProfanity(messageText.trim())) {
+    // --- Editing an existing message ---
+    if (editingMessage) {
+      if (editingMessage.text === raw) {
+        setEditingMessage(null);
+        setMessageText("");
+        return;
+      }
+
+      sendingRef.current = true;
+      setIsLoading(true);
+      try {
+        const cleanText = sanitizeMessage(raw);
+        if (containsProfanity(raw)) {
+          toast.warning("Your message was filtered for inappropriate language.");
+        }
+        const { data: updated, error } = await supabase
+          .from("messages")
+          .update({ text: cleanText, edited_at: new Date().toISOString() })
+          .eq("id", editingMessage.id)
+          .select()
+          .single();
+        if (error) throw error;
+
+        if (updated) {
+          setMessages((prev) =>
+            prev.map((msg) => (msg.id === updated.id ? (updated as Message) : msg))
+          );
+        }
+        setEditingMessage(null);
+        setMessageText("");
+        toast.success("Message updated");
+      } catch (error) {
+        console.error("Error editing message:", error);
+        toast.error("Failed to update message");
+      } finally {
+        sendingRef.current = false;
+        setIsLoading(false);
+      }
+      return;
+    }
+
+    // --- Sending a new message (guarded so one message is never sent twice) ---
+    sendingRef.current = true;
+    setIsLoading(true);
+
+    const cleanText = sanitizeMessage(raw);
+    if (containsProfanity(raw)) {
       toast.warning("Your message was filtered for inappropriate language.");
     }
 
     const mentionMatches = cleanText.match(/@(\w+)/g);
     const mentions = mentionMatches ? mentionMatches.map((m) => m.slice(1)) : [];
 
-    setIsLoading(true);
-
     const optimisticMessage: Message = {
-      id: `temp-${Date.now()}`,
+      id: `temp-${crypto.randomUUID()}`,
       user_id: currentUser.id,
       nickname: currentUser.nickname,
       text: cleanText,
@@ -565,22 +622,61 @@ const ChatRoom = () => {
     setMentionQuery(null);
 
     try {
-      const { error } = await supabase.from("messages").insert({
-        room_id: roomId,
-        user_id: currentUser.id,
-        nickname: currentUser.nickname,
-        text: cleanText,
-        reply_to: optimisticMessage.reply_to,
-        mentions: mentions.length > 0 ? mentions : [],
-      });
+      const { data: inserted, error } = await supabase
+        .from("messages")
+        .insert({
+          room_id: roomId,
+          user_id: currentUser.id,
+          nickname: currentUser.nickname,
+          text: cleanText,
+          reply_to: optimisticMessage.reply_to,
+          mentions: mentions.length > 0 ? mentions : [],
+        })
+        .select()
+        .single();
       if (error) throw error;
+
+      if (inserted) {
+        setMessages((prev) =>
+          replaceOptimisticMessage(prev, optimisticMessage.id, inserted as Message)
+        );
+      }
     } catch (error) {
       console.error("Error sending message:", error);
       toast.error("Failed to send message");
       setMessages((prev) => prev.filter((msg) => msg.id !== optimisticMessage.id));
     } finally {
+      sendingRef.current = false;
       setIsLoading(false);
     }
+  };
+
+  const handleStartEdit = (message: Message) => {
+    if (message.user_id !== currentUser?.id || message.is_deleted) return;
+    setEditingMessage(message);
+    setMessageText(message.text);
+    setReplyTo(null);
+    setMentionQuery(null);
+  };
+
+  const handleCancelEdit = () => {
+    setEditingMessage(null);
+    setMessageText("");
+  };
+
+  const handleJumpToMessage = (messageId: string) => {
+    const viewport = scrollAreaRef.current?.querySelector(
+      "[data-radix-scroll-area-viewport]"
+    ) as HTMLElement | null;
+    const target = viewport?.querySelector<HTMLElement>(
+      `[data-message-id="${messageId}"]`
+    );
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    setHighlightedMessageId(messageId);
+    window.setTimeout(() => {
+      setHighlightedMessageId((current) => (current === messageId ? null : current));
+    }, 1800);
   };
 
   const handleDeleteMessage = async (messageId: string) => {
@@ -657,7 +753,14 @@ const ChatRoom = () => {
       {/* Header */}
       <header data-tour="header" className={cn("border-b px-2 sm:px-4 py-2 sm:py-3 flex items-center justify-between shadow-sm sticky top-0 z-50 backdrop-blur-md bg-card/80", roomTheme.headerBg)}>
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-          <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" onClick={() => navigate("/rooms")}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 flex-shrink-0"
+            onClick={() => navigate("/rooms")}
+            aria-label="Back to rooms"
+            title="Back to rooms"
+          >
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div className="flex items-center gap-2 min-w-0">
@@ -693,6 +796,7 @@ const ChatRoom = () => {
           showActiveUsers={showActiveUsers}
           whisperProps={{
             pendingRequests: whisper.pendingRequests,
+            outgoingPending: whisper.outgoingPending,
             acceptedChats: whisper.acceptedChats,
             currentUserId: currentUser?.id || "",
             onAccept: whisper.acceptRequest,
@@ -731,10 +835,16 @@ const ChatRoom = () => {
             <p className="text-xs font-semibold text-muted-foreground mb-2">Online ({activeUsers.length})</p>
             <div className="flex flex-wrap gap-2">
               {activeUsers.map((user) => (
-                <span key={user.user_id} className="inline-flex items-center gap-1 text-xs bg-card px-2 py-1 rounded-full border">
+                <button
+                  key={user.user_id}
+                  type="button"
+                  onClick={() => setSelectedUserId(user.user_id)}
+                  className="inline-flex items-center gap-1 rounded-full border bg-card px-2 py-1 text-xs transition-colors hover:border-primary/40 hover:bg-primary/5"
+                  title={`View ${user.nickname}'s profile`}
+                >
                   <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
                   {user.nickname}
-                </span>
+                </button>
               ))}
               {activeUsers.length === 0 && <span className="text-xs text-muted-foreground">No active users</span>}
             </div>
@@ -743,7 +853,7 @@ const ChatRoom = () => {
       )}
 
       {/* Messages */}
-      <div className="flex-1 relative overflow-hidden">
+      <div className="chat-wallpaper flex-1 relative overflow-hidden">
         <ScrollArea className="h-full px-2 sm:px-4" ref={scrollAreaRef}>
           {!messagesLoaded ? (
             <ChatSkeleton />
@@ -757,13 +867,26 @@ const ChatRoom = () => {
                 );
 
                 return (
-                  <div key={message.id} data-msg-index={index}>
+                  <div
+                    key={message.id}
+                    data-msg-index={index}
+                    data-message-id={message.id}
+                    className={cn(
+                      "transition-shadow",
+                      highlightedMessageId === message.id && "reply-flash"
+                    )}
+                  >
                     {showDateSeparator && <DateSeparator date={formatMessageDate(new Date(message.created_at))} />}
                     <MessageBubble
                       message={message}
                       isOwn={message.user_id === currentUser?.id}
-                      onReply={() => setReplyTo(message)}
+                      onReply={() => {
+                        setEditingMessage(null);
+                        setReplyTo(message);
+                      }}
                       onDelete={handleDeleteMessage}
+                      onEdit={handleStartEdit}
+                      onJumpToReply={handleJumpToMessage}
                       currentUserId={currentUser?.id || ""}
                       replyToMessage={getReplyToMessage(message.reply_to)}
                       onWhisperRequest={whisper.sendRequest}
@@ -774,12 +897,41 @@ const ChatRoom = () => {
                   </div>
                 );
               })}
+              {filteredMessages.length === 0 && (
+                <div className="flex flex-col items-center gap-2 py-16 text-center text-muted-foreground">
+                  <MessageCircle className="h-9 w-9 opacity-40" />
+                  <p className="text-sm font-medium">
+                    {searchQuery ? "No messages match your search" : "No messages yet"}
+                  </p>
+                  {!searchQuery && (
+                    <p className="text-xs opacity-80">Be the first to say hello 👋</p>
+                  )}
+                </div>
+              )}
               <div ref={scrollRef} />
             </div>
           )}
         </ScrollArea>
         <ScrollToBottom visible={showScrollBtn} onClick={scrollToBottom} unreadCount={unreadCount} />
       </div>
+
+      {/* Edit Preview */}
+      {editingMessage && (
+        <div className="mx-auto w-full max-w-4xl border-t bg-muted/40 p-2 sm:p-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0 flex-1 text-sm">
+              <p className="flex items-center gap-2 font-medium text-primary">
+                <Pencil className="h-4 w-4 flex-shrink-0" />
+                Editing message
+              </p>
+              <p className="truncate text-xs text-muted-foreground">{editingMessage.text}</p>
+            </div>
+            <Button variant="ghost" size="sm" onClick={handleCancelEdit}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Reply Preview */}
       {replyTo && (
@@ -815,7 +967,11 @@ const ChatRoom = () => {
             />
             <div data-tour="input" className="flex gap-2 max-w-4xl mx-auto">
               <Input
-                placeholder="Type a message... (use @ to mention)"
+                placeholder={
+                  editingMessage
+                    ? "Edit your message…"
+                    : "Type a message... (use @ to mention)"
+                }
                 value={messageText}
                 onChange={handleInputChange}
                 onKeyDown={(e) => {
@@ -823,16 +979,18 @@ const ChatRoom = () => {
                     handleSendMessage();
                   }
                 }}
-                disabled={isLoading}
-                className="flex-1 text-sm"
+                maxLength={2000}
+                enterKeyHint="send"
+                className="flex-1 text-base sm:text-sm"
               />
               <Button
                 size="icon"
                 onClick={handleSendMessage}
                 disabled={isLoading || !messageText.trim()}
                 className="bg-primary hover:bg-primary/90 flex-shrink-0"
+                title={editingMessage ? "Save changes" : "Send message"}
               >
-                <Send className="h-4 w-4" />
+                {editingMessage ? <Check className="h-4 w-4" /> : <Send className="h-4 w-4" />}
               </Button>
             </div>
           </>
@@ -861,6 +1019,17 @@ const ChatRoom = () => {
         userId={currentUser?.id ?? null}
         currentUserId={currentUser?.id}
         onNicknameUpdated={(u) => setCurrentUser(u)}
+      />
+
+      {/* Another participant's profile */}
+      <UserProfileDialog
+        open={!!selectedUserId}
+        onOpenChange={(open) => {
+          if (!open) setSelectedUserId(null);
+        }}
+        userId={selectedUserId}
+        currentUserId={currentUser?.id}
+        onWhisper={whisper.sendRequest}
       />
     </div>
   );

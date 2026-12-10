@@ -3,37 +3,83 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Julia - Anonymous Safe Chat</title>
-    <meta name="description" content="Join Julia for anonymous, supportive conversations. Safe spaces for mental health, relationships, and community.">
+    <meta name="color-scheme" content="light dark" />
+
+    <title>Julia — Anonymous, Supportive Chat</title>
+    <meta
+      name="description"
+      content="Julia is a privacy-first, anonymous chat app. Join with just a nickname, talk in supportive rooms or private whispers, and leave no trace — chats disappear after 3 days."
+    />
+    <meta
+      name="keywords"
+      content="anonymous chat, safe space, supportive conversations, mental health chat, privacy chat, ephemeral messaging, no signup chat, Julia"
+    />
     <meta name="author" content="Julia" />
+    <meta name="robots" content="index, follow" />
+    <meta name="application-name" content="Julia" />
+    <meta name="apple-mobile-web-app-title" content="Julia" />
 
     <!-- PWA / Installability -->
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#1a5f5f" />
+    <meta name="theme-color" content="#1d6b70" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f2225" media="(prefers-color-scheme: dark)" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Julia" />
     <link rel="apple-touch-startup-image" href="/icons/splash.png" />
 
-    
-    
+    <!-- Open Graph -->
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/c66c5fbf-90ea-4081-bd7c-e551c3b6e48e">
+    <meta property="og:site_name" content="Julia" />
+    <meta property="og:title" content="Julia — Anonymous, Supportive Chat" />
+    <meta
+      property="og:description"
+      content="Supportive conversations, safe spaces. Join with a nickname only — no email, no phone number. Chats vanish after 3 days."
+    />
+    <meta property="og:image" content="/julia-logo.jpg" />
+    <meta property="og:image:width" content="640" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="Julia — two people holding a leaf inside a circle" />
+    <meta property="og:locale" content="en_US" />
 
+    <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content="@Lovable" />
-    <meta name="twitter:image" content="https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/c66c5fbf-90ea-4081-bd7c-e551c3b6e48e">
-    
-  
-  
-  
-  <meta property="og:title" content="Julia - Anonymous Safe Chat">
-  <meta name="twitter:title" content="Julia - Anonymous Safe Chat">
-  <meta property="og:description" content="Join Julia for anonymous, supportive conversations. Safe spaces for mental health, relationships, and community.">
-  <meta name="twitter:description" content="Join Julia for anonymous, supportive conversations. Safe spaces for mental health, relationships, and community.">
-</head>
+    <meta name="twitter:title" content="Julia — Anonymous, Supportive Chat" />
+    <meta
+      name="twitter:description"
+      content="Supportive conversations, safe spaces. Join with a nickname only — no email, no phone number. Chats vanish after 3 days."
+    />
+    <meta name="twitter:image" content="/julia-logo.jpg" />
+    <meta name="twitter:image:alt" content="Julia — two people holding a leaf inside a circle" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Julia",
+        "alternateName": "Julia Anonymous Chat",
+        "applicationCategory": "SocialNetworkingApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "inLanguage": "en",
+        "description": "Julia is a privacy-first, anonymous chat app. Join with just a nickname, talk in supportive rooms or private whispers, and leave no trace — chats disappear after 3 days.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "featureList": [
+          "Anonymous nickname-only chat",
+          "Themed support rooms",
+          "Private whispers",
+          "Ephemeral 3-day messages",
+          "Community moderation",
+          "Installable web app"
+        ]
+      }
+    </script>
+  </head>
 
   <body>
     <div id="root"></div>

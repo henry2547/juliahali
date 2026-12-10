@@ -9,6 +9,8 @@ export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
     port: 8080,
+    // Temporary sandbox-only override for preview verification.
+    ...(process.env.BASE44_PREVIEW_MODE === "1" ? { allowedHosts: true } : {}),
   },
   plugins: [
     react(),

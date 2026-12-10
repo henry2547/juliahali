@@ -42,9 +42,9 @@ export const buildAffirmationPng = ({
 
   // Background gradient
   const grad = ctx.createLinearGradient(0, 0, W, H);
-  grad.addColorStop(0, "#fdf2f8"); // soft pink
-  grad.addColorStop(0.5, "#ede9fe"); // lavender
-  grad.addColorStop(1, "#e0f2fe"); // sky
+  grad.addColorStop(0, "#faf8f3"); // warm cream
+  grad.addColorStop(0.5, "#e8f2ee"); // soft mint
+  grad.addColorStop(1, "#f1ece1"); // sand
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, H);
 
@@ -111,7 +111,7 @@ export const buildAffirmationPng = ({
   // Footer brand
   ctx.fillStyle = "#a855f7";
   ctx.font = "700 28px Inter, system-ui, sans-serif";
-  ctx.fillText("Julia Hali", W / 2, H - 70);
+  ctx.fillText("Julia", W / 2, H - 70);
   ctx.fillStyle = "#94a3b8";
   ctx.font = "500 20px Inter, system-ui, sans-serif";
   ctx.fillText("Anonymous • Safe • Supportive", W / 2, H - 38);

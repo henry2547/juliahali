@@ -32,6 +32,7 @@ import {
   Filter,
 } from "lucide-react";
 import { formatMessageTime, formatMessageDate } from "@/utils/dateUtils";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import {
   Select,
   SelectContent,
@@ -136,6 +137,10 @@ const Moderation = () => {
   const [reportReasonFilter, setReportReasonFilter] = useState<string>("all");
   const [reportRangeFilter, setReportRangeFilter] = useState<string>("24h");
 
+  usePageMeta(
+    "Moderation · Julia",
+    "Private moderation dashboard for Julia community staff."
+  );
 
   const checkRole = async () => {
     const { data: { user } } = await supabase.auth.getUser();
