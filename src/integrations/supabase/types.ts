@@ -452,7 +452,6 @@ export type Database = {
           last_active: string | null
           nickname: string
           pre_ban_nickname: string | null
-          reclaim_token_hash: string | null
         }
         ComputedFields: never
         Insert: {
@@ -466,7 +465,6 @@ export type Database = {
           last_active?: string | null
           nickname: string
           pre_ban_nickname?: string | null
-          reclaim_token_hash?: string | null
         }
         Update: {
           auth_uid?: string
@@ -479,7 +477,6 @@ export type Database = {
           last_active?: string | null
           nickname?: string
           pre_ban_nickname?: string | null
-          reclaim_token_hash?: string | null
         }
         Relationships: []
       }
