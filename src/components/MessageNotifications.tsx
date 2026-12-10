@@ -4,6 +4,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { readPrefs } from "@/hooks/useNotificationPrefs";
 import { playChime } from "@/utils/notificationSound";
+import { showDesktopNotification } from "@/utils/desktopNotifications";
 import {
   MessageNotificationBanner,
   type MessageNotification,
@@ -25,6 +26,20 @@ interface IncomingMessage {
 
 const AUTO_HIDE_MS = 3000;
 const MAX_REMEMBERED_IDS = 50;
+/** One OS notification per room per window, so bursts never flood Chrome. */
+const SYSTEM_BATCH_MS = 2500;
+/** Never raise system notifications faster than this, across all rooms. */
+const SYSTEM_MIN_GAP_MS = 4000;
+
+interface SystemBatch {
+  roomId: string;
+  roomName: string;
+  roomEmoji: string;
+  nickname: string;
+  text: string;
+  count: number;
+  timer: number;
+}
 
 /**
  * App-wide "new message" banner. Listens to every room's inserts, skips the
@@ -40,6 +55,8 @@ export const MessageNotifications = () => {
   const roomsRef = useRef<Map<string, RoomInfo>>(new Map());
   const seenIdsRef = useRef<Set<string>>(new Set());
   const hideTimerRef = useRef<number | null>(null);
+  const batchesRef = useRef<Map<string, SystemBatch>>(new Map());
+  const lastSystemSentRef = useRef(0);
 
   // Remember which conversation is on screen so it isn't notified twice.
   useEffect(() => {
@@ -89,6 +106,51 @@ export const MessageNotifications = () => {
         next.set(room.id, { name: room.name, emoji: room.emoji ?? "💬" });
       });
       roomsRef.current = next;
+    };
+
+    const batches = batchesRef.current;
+
+    const flushSystemNotification = (roomId: string) => {
+      const batch = batches.get(roomId);
+      if (!batch) return;
+
+      // Chrome starts muting sites that fire notifications in bursts, so keep a
+      // minimum gap between system notifications and fold the rest into the batch.
+      const wait = SYSTEM_MIN_GAP_MS - (Date.now() - lastSystemSentRef.current);
+      if (wait > 0) {
+        batch.timer = window.setTimeout(() => flushSystemNotification(roomId), wait);
+        return;
+      }
+      lastSystemSentRef.current = Date.now();
+      batches.delete(roomId);
+
+      const extra = batch.count > 1 ? ` (+${batch.count - 1} more)` : "";
+      void showDesktopNotification({
+        title: `${batch.roomEmoji} ${batch.roomName}${extra}`,
+        body: `${batch.nickname}: ${batch.text.slice(0, 120)}`,
+        roomId,
+        tag: `room-${roomId}`,
+      });
+    };
+
+    const queueSystemNotification = (message: IncomingMessage, room: RoomInfo) => {
+      const existing = batches.get(message.room_id);
+      if (existing) {
+        existing.count += 1;
+        existing.nickname = message.nickname;
+        existing.text = message.text;
+        return;
+      }
+      const timer = window.setTimeout(() => flushSystemNotification(message.room_id), SYSTEM_BATCH_MS);
+      batches.set(message.room_id, {
+        roomId: message.room_id,
+        roomName: room.name,
+        roomEmoji: room.emoji,
+        nickname: message.nickname,
+        text: message.text,
+        count: 1,
+        timer,
+      });
     };
 
     const getRoom = async (roomId: string): Promise<RoomInfo | null> => {
@@ -147,6 +209,13 @@ export const MessageNotifications = () => {
               nickname: message.nickname,
               text: message.text,
             });
+
+            // System notification, so it still reaches the user while they are
+            // in another app. Messages arriving in a burst are folded into one
+            // notification per room instead of one per message.
+            if (readPrefs().desktop && document.hidden) {
+              queueSystemNotification(message, room);
+            }
           })();
         }
       )
@@ -154,6 +223,8 @@ export const MessageNotifications = () => {
 
     return () => {
       active = false;
+      batches.forEach((batch) => window.clearTimeout(batch.timer));
+      batches.clear();
       authListener.subscription.unsubscribe();
       if (channel) supabase.removeChannel(channel);
     };

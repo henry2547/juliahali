@@ -1,0 +1,83 @@
+/**
+ * OS-level notifications through the app's service worker.
+ *
+ * A service worker registration can show notifications while the tab is in the
+ * background (user in another app) and on mobile Chrome, where the page-level
+ * `new Notification()` constructor throws. Every call is best-effort: if the
+ * worker or permission is unavailable we fall back to the page constructor and
+ * never throw into the caller.
+ */
+
+const SW_URL = "/sw-notifications.js";
+
+let registrationPromise: Promise<ServiceWorkerRegistration | null> | null = null;
+
+const getRegistration = (): Promise<ServiceWorkerRegistration | null> => {
+  if (registrationPromise) return registrationPromise;
+
+  registrationPromise = (async () => {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return null;
+    try {
+      const existing = await navigator.serviceWorker.getRegistration("/");
+      if (existing) return existing;
+      return await navigator.serviceWorker.register(SW_URL, { scope: "/" });
+    } catch (error) {
+      console.warn("Notification service worker unavailable:", error);
+      return null;
+    }
+  })();
+
+  return registrationPromise;
+};
+
+export interface DesktopNotificationInput {
+  title: string;
+  body: string;
+  /** Room opened when the notification is clicked. */
+  roomId?: string;
+  /** Notifications sharing a tag replace each other instead of stacking. */
+  tag?: string;
+  /** Keep the notification on screen until dismissed (mentions). */
+  requireInteraction?: boolean;
+}
+
+export const canShowDesktopNotifications = (): boolean =>
+  typeof window !== "undefined" &&
+  "Notification" in window &&
+  Notification.permission === "granted";
+
+export const showDesktopNotification = async ({
+  title,
+  body,
+  roomId,
+  tag,
+  requireInteraction,
+}: DesktopNotificationInput): Promise<boolean> => {
+  if (!canShowDesktopNotifications()) return false;
+
+  const options: NotificationOptions = {
+    body,
+    icon: "/icons/icon-192.png",
+    badge: "/icons/favicon-32.png",
+    tag,
+    requireInteraction,
+    data: { url: roomId ? `/room/${roomId}` : "/rooms" },
+  };
+
+  const registration = await getRegistration();
+  if (registration) {
+    try {
+      await registration.showNotification(title, options);
+      return true;
+    } catch (error) {
+      console.warn("Service worker notification failed:", error);
+    }
+  }
+
+  try {
+    new Notification(title, options);
+    return true;
+  } catch {
+    return false;
+  }
+};
