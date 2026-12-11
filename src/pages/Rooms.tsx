@@ -20,6 +20,8 @@ import { FeedbackDialog } from "@/components/FeedbackDialog";
 import { syncBookmarksFromServer } from "@/utils/bookmarks";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { usePageMeta } from "@/hooks/usePageMeta";
+import { useAnnouncements } from "@/hooks/useAnnouncements";
+import { PinnedAnnouncement } from "@/components/PinnedAnnouncement";
 
 interface Room {
   id: string;
@@ -49,6 +51,8 @@ const Rooms = () => {
   const navigate = useNavigate();
   const { activeUsers } = useActiveUsers();
   const { mentionRooms, markRoomSeen } = useMentionBadges(currentUser?.nickname);
+  // All-rooms moderator broadcasts — same notice members see inside a room.
+  const { announcements } = useAnnouncements();
 
   usePageMeta(
     "Rooms · Julia",
@@ -144,6 +148,20 @@ const Rooms = () => {
           <h2 className="text-2xl sm:text-3xl font-bold mb-1 sm:mb-2">Choose a Room</h2>
           <p className="text-sm sm:text-base text-muted-foreground">Join a conversation that resonates with you</p>
         </div>
+
+        {announcements.length > 0 && (
+          <div className="mb-4 overflow-hidden rounded-2xl border border-amber-500/30 sm:mb-6">
+            {announcements.map((announcement) => (
+              <PinnedAnnouncement
+                key={announcement.id}
+                message={announcement.body}
+                title={announcement.title}
+                announcementId={announcement.id}
+                className="last:border-b-0"
+              />
+            ))}
+          </div>
+        )}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
           {rooms.map((room) => {

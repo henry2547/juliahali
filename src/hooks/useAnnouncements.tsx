@@ -15,25 +15,25 @@ const isLive = (announcement: Announcement) =>
 
 /**
  * Live moderator announcements for one room, including global broadcasts.
- * Realtime keeps every member in the room in sync without a refresh.
+ * Without a roomId it returns the global (all-rooms) broadcasts only, so the
+ * room-selection page shows the same notice members see inside a room.
+ * Realtime keeps every member in sync without a refresh.
  */
 export const useAnnouncements = (roomId?: string) => {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
 
   useEffect(() => {
-    if (!roomId) {
-      setAnnouncements([]);
-      return;
-    }
-
     let active = true;
 
     const load = async () => {
       const now = new Date().toISOString();
+      const scope = roomId
+        ? `target_room_id.is.null,target_room_id.eq.${roomId}`
+        : "target_room_id.is.null";
       const { data, error } = await supabase
         .from("announcements")
         .select("id, title, body, target_room_id, created_at, expires_at")
-        .or(`target_room_id.is.null,target_room_id.eq.${roomId}`)
+        .or(scope)
         .or(`expires_at.is.null,expires_at.gt.${now}`)
         .order("created_at", { ascending: false })
         .limit(5);
@@ -50,7 +50,7 @@ export const useAnnouncements = (roomId?: string) => {
     void load();
 
     const channel = supabase
-      .channel(`announcements-${roomId}`)
+      .channel(`announcements-${roomId ?? "all"}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "announcements" },

@@ -768,6 +768,16 @@ const ChatRoom = () => {
         <PinnedAnnouncement message={room.pinned_message} className={roomTheme.accentMuted} />
       )}
 
+      {/* Moderator broadcasts (this room + all rooms) — pinned above the messages */}
+      {announcements.map((announcement) => (
+        <PinnedAnnouncement
+          key={announcement.id}
+          message={announcement.body}
+          title={announcement.title}
+          announcementId={announcement.id}
+        />
+      ))}
+
       {/* Search Bar */}
       {showSearch && (
         <div className="border-b bg-card px-3 sm:px-4 py-2 flex items-center gap-2">
@@ -816,15 +826,6 @@ const ChatRoom = () => {
             <ChatSkeleton />
           ) : (
             <div className="py-4 max-w-4xl mx-auto space-y-1">
-              {announcements.map((announcement) => (
-                <PinnedAnnouncement
-                  key={announcement.id}
-                  message={announcement.body}
-                  title={announcement.title}
-                  announcementId={announcement.id}
-                  className="mb-2 rounded-2xl border shadow-sm"
-                />
-              ))}
               {filteredMessages.map((message, index) => {
                 const prevMessage = index > 0 ? filteredMessages[index - 1] : null;
                 const showDateSeparator = shouldShowDateSeparator(

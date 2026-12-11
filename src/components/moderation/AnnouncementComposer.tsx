@@ -126,7 +126,7 @@ export const AnnouncementComposer = ({
           New announcement
         </CardTitle>
         <CardDescription>
-          Shown as a dismissible amber banner in every affected room, live.
+          Shown as a dismissible amber banner in every affected room and on the room list, live.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
