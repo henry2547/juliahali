@@ -183,20 +183,20 @@ export const useWhisper = (currentUserId: string | undefined, currentNickname: s
     if (!currentUserId) return;
 
     const participants = [request.sender_id, request.receiver_id];
-    const cipher = new WhisperCipher();
+    const cipher = new WhisperCipher(request.id);
     cipherRef.current = cipher;
     unregisterRef.current = registerSession(request.id, () => cipher.destroy());
 
     void (async () => {
-      let publicJwk: JsonWebKey | null = null;
+      let publicKey: string | null = null;
       try {
-        publicJwk = await cipher.init();
+        publicKey = await cipher.init();
       } catch (error) {
         console.error("Could not start encrypted whisper session:", error);
         toast.error("This browser cannot open an encrypted Whisper session");
         return;
       }
-      if (!publicJwk || cipherRef.current !== cipher) return;
+      if (!publicKey || cipherRef.current !== cipher) return;
 
       const channel = supabase.channel(`whisper-${request.id}`, {
         config: { broadcast: { self: false } },
@@ -207,7 +207,7 @@ export const useWhisper = (currentUserId: string | undefined, currentNickname: s
         await channel.send({
           type: "broadcast",
           event: "whisper-key",
-          payload: { senderId: currentUserId, publicKey: publicJwk },
+          payload: { senderId: currentUserId, publicKey },
         });
       };
 
@@ -244,7 +244,7 @@ export const useWhisper = (currentUserId: string | undefined, currentNickname: s
 
       channel
         .on("broadcast", { event: "whisper-key" }, (event) => {
-          const data = event.payload as { senderId?: string; publicKey?: JsonWebKey } | undefined;
+          const data = event.payload as { senderId?: string; publicKey?: string } | undefined;
           if (!data?.senderId || !data.publicKey) return;
           if (data.senderId === currentUserId || !participants.includes(data.senderId)) return;
           if (cipherRef.current !== cipher) return;
@@ -252,7 +252,7 @@ export const useWhisper = (currentUserId: string | undefined, currentNickname: s
           void (async () => {
             let changed = false;
             try {
-              changed = await cipher.acceptPeerKey(data.publicKey as JsonWebKey);
+              changed = await cipher.acceptPeerKey(data.publicKey);
             } catch (error) {
               console.error("Ignoring invalid whisper public key:", error);
               return;

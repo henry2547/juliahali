@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { readPrefs } from "@/hooks/useNotificationPrefs";
-import { playChime } from "@/utils/notificationSound";
+import { playChime, vibrateNotification } from "@/utils/notificationSound";
 import { showDesktopNotification } from "@/utils/desktopNotifications";
 import {
   MessageNotificationBanner,
@@ -190,7 +190,10 @@ export const MessageNotifications = () => {
           void (async () => {
             const room = await getRoom(message.room_id);
             if (!active || !room) return;
-            if (readPrefs().sound) playChime();
+            if (readPrefs().sound) {
+              playChime();
+              vibrateNotification();
+            }
             setNotification({
               messageId: message.id,
               roomId: message.room_id,

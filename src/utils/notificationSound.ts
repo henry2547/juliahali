@@ -23,6 +23,17 @@ const getAudioContext = (): AudioContext | null => {
   }
 };
 
+/** Short double-pulse haptic that matches the chime. No-op where unsupported. */
+export const vibrateNotification = () => {
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      navigator.vibrate([90, 60, 90]);
+    }
+  } catch {
+    /* haptics are a nice-to-have; never break the notification path */
+  }
+};
+
 export const playChime = () => {
   try {
     const ctx = getAudioContext();

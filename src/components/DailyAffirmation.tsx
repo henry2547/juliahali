@@ -28,6 +28,20 @@ const AFFIRMATIONS = [
   "Be gentle with yourself — you're doing the best you can.",
   "You are not alone in this. There are people who care.",
   "Every sunrise is a reminder that new beginnings are always possible.",
+  "You are enough exactly as you are, right now, in this moment.",
+  "Your softness is not weakness — it is courage that kept you kind.",
+  "Progress counts, even on the days it looks like standing still.",
+  "You are allowed to take up space and ask for what you need.",
+  "The fact that you keep showing up says more than any bad day.",
+  "You bring something to this world that no one else can.",
+  "It is okay to outgrow people and places that no longer fit.",
+  "Your peace is worth protecting, even when it disappoints someone.",
+  "One hard hour does not define your whole story.",
+  "You are becoming someone your younger self would be proud of.",
+  "Rest is productive. Your worth was never tied to your output.",
+  "There is strength in saying no and choosing yourself.",
+  "You have handled worse days than this, and you are still here.",
+  "Joy is not something you have to earn. You can let it find you.",
 ];
 
 const STORAGE_KEY = "julia-hali-affirmation-date";

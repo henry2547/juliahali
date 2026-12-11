@@ -1,12 +1,16 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { webcrypto } from "node:crypto";
 import {
-  computeSafetyNumber,
-  createKeyPair,
+  DECRYPTION_FAILED,
   decryptPayload,
   deriveSharedKey,
   encryptPayload,
-} from "@/utils/e2ee";
+  generateECDHKeyPair,
+  generateFingerprint,
+  generateSafetyNumber,
+  purgeCryptoSession,
+  registerCryptoSession,
+} from "@/utils/crypto";
 import { WhisperCipher } from "@/utils/whisperCipher";
 
 beforeAll(() => {
@@ -16,66 +20,93 @@ beforeAll(() => {
   }
 });
 
-describe("Whisper E2EE", () => {
-  it("derives the same AES key on both sides and round-trips a payload", async () => {
-    const alice = await createKeyPair();
-    const bob = await createKeyPair();
+const SESSION_ID = "dm-request-123";
 
-    const aliceKey = await deriveSharedKey(alice, bob.publicJwk);
-    const bobKey = await deriveSharedKey(bob, alice.publicJwk);
+describe("Whisper E2EE (Web Crypto)", () => {
+  it("generates an ephemeral ECDH P-256 keypair with a 65-byte raw public key", async () => {
+    const keyPair = await generateECDHKeyPair();
 
-    const encrypted = await encryptPayload(aliceKey, { text: "only us", replyTo: null });
-    const decrypted = await decryptPayload<{ text: string; replyTo: null }>(bobKey, encrypted);
+    expect(keyPair.publicKey.type).toBe("public");
+    expect(keyPair.privateKey.type).toBe("private");
+    expect(keyPair.privateKey.extractable).toBe(false);
+    expect(atob(keyPair.rawPublicKey)).toHaveLength(65);
+  });
 
-    expect(decrypted).toEqual({ text: "only us", replyTo: null });
+  it("derives the same AES key on both sides and round-trips text", async () => {
+    const alice = await generateECDHKeyPair();
+    const bob = await generateECDHKeyPair();
+
+    const aliceKey = await deriveSharedKey(alice.privateKey, bob.rawPublicKey, SESSION_ID);
+    const bobKey = await deriveSharedKey(bob.privateKey, alice.rawPublicKey, SESSION_ID);
+
+    const encrypted = await encryptPayload("only us", aliceKey);
+    expect(await decryptPayload(encrypted.ciphertext, encrypted.iv, bobKey)).toBe("only us");
+  });
+
+  it("binds the key to the session id", async () => {
+    const alice = await generateECDHKeyPair();
+    const bob = await generateECDHKeyPair();
+
+    const aliceKey = await deriveSharedKey(alice.privateKey, bob.rawPublicKey, "room-a");
+    const bobKey = await deriveSharedKey(bob.privateKey, alice.rawPublicKey, "room-b");
+    const encrypted = await encryptPayload("wrong room", aliceKey);
+
+    expect(await decryptPayload(encrypted.ciphertext, encrypted.iv, bobKey)).toBe(
+      DECRYPTION_FAILED
+    );
   });
 
   it("uses a unique 12-byte IV for every message", async () => {
-    const alice = await createKeyPair();
-    const bob = await createKeyPair();
-    const key = await deriveSharedKey(alice, bob.publicJwk);
+    const alice = await generateECDHKeyPair();
+    const bob = await generateECDHKeyPair();
+    const key = await deriveSharedKey(alice.privateKey, bob.rawPublicKey, SESSION_ID);
 
-    const first = await encryptPayload(key, { text: "same" });
-    const second = await encryptPayload(key, { text: "same" });
+    const first = await encryptPayload("same", key);
+    const second = await encryptPayload("same", key);
 
     expect(first.iv).not.toBe(second.iv);
     expect(atob(first.iv)).toHaveLength(12);
     expect(first.ciphertext).not.toBe(second.ciphertext);
   });
 
-  it("rejects a payload decrypted with the wrong key or tampered ciphertext", async () => {
-    const alice = await createKeyPair();
-    const bob = await createKeyPair();
-    const mallory = await createKeyPair();
+  it("falls back gracefully on a wrong key or tampered ciphertext", async () => {
+    const alice = await generateECDHKeyPair();
+    const bob = await generateECDHKeyPair();
+    const mallory = await generateECDHKeyPair();
 
-    const aliceKey = await deriveSharedKey(alice, bob.publicJwk);
-    const malloryKey = await deriveSharedKey(mallory, bob.publicJwk);
-    const encrypted = await encryptPayload(aliceKey, { text: "secret" });
+    const aliceKey = await deriveSharedKey(alice.privateKey, bob.rawPublicKey, SESSION_ID);
+    const malloryKey = await deriveSharedKey(mallory.privateKey, bob.rawPublicKey, SESSION_ID);
+    const encrypted = await encryptPayload("secret", aliceKey);
 
-    expect(await decryptPayload(malloryKey, encrypted)).toBeNull();
+    expect(await decryptPayload(encrypted.ciphertext, encrypted.iv, malloryKey)).toBe(
+      DECRYPTION_FAILED
+    );
 
     const bytes = atob(encrypted.ciphertext).split("");
     bytes[0] = String.fromCharCode(bytes[0].charCodeAt(0) ^ 0xff);
-    const tampered = { ...encrypted, ciphertext: btoa(bytes.join("")) };
-    const bobKey = await deriveSharedKey(bob, alice.publicJwk);
-    expect(await decryptPayload(bobKey, tampered)).toBeNull();
+    const tampered = btoa(bytes.join(""));
+    const bobKey = await deriveSharedKey(bob.privateKey, alice.rawPublicKey, SESSION_ID);
+    expect(await decryptPayload(tampered, encrypted.iv, bobKey)).toBe(DECRYPTION_FAILED);
   });
 
-  it("computes a symmetric 6-digit + 4-emoji safety number", async () => {
-    const alice = await createKeyPair();
-    const bob = await createKeyPair();
+  it("computes a symmetric 6-digit fingerprint and 4-emoji safety number", async () => {
+    const alice = await generateECDHKeyPair();
+    const bob = await generateECDHKeyPair();
 
-    const fromAlice = await computeSafetyNumber(alice.publicJwk, bob.publicJwk);
-    const fromBob = await computeSafetyNumber(bob.publicJwk, alice.publicJwk);
+    const fromAlice = await generateFingerprint(alice.rawPublicKey, bob.rawPublicKey);
+    const fromBob = await generateFingerprint(bob.rawPublicKey, alice.rawPublicKey);
 
-    expect(fromAlice).toEqual(fromBob);
-    expect(fromAlice.code).toMatch(/^\d{3} \d{3}$/);
-    expect(fromAlice.emojis).toHaveLength(4);
+    expect(fromAlice).toBe(fromBob);
+    expect(fromAlice).toMatch(/^\d{3} \d{3}$/);
+
+    const safety = await generateSafetyNumber(alice.rawPublicKey, bob.rawPublicKey);
+    expect(safety.code).toBe(fromAlice);
+    expect(safety.emojis).toHaveLength(4);
   });
 
-  it("never exposes plaintext on the wire and dies on destroy", async () => {
-    const alice = new WhisperCipher();
-    const bob = new WhisperCipher();
+  it("encrypts a whisper end to end and dies on destroy", async () => {
+    const alice = new WhisperCipher(SESSION_ID);
+    const bob = new WhisperCipher(SESSION_ID);
 
     const alicePublic = await alice.init();
     const bobPublic = await bob.init();
@@ -90,5 +121,33 @@ describe("Whisper E2EE", () => {
     alice.destroy();
     expect(alice.ready).toBe(false);
     expect(await alice.encrypt({ text: "after wipe" })).toBeNull();
+  });
+
+  it("cannot decrypt a whisper opened under a different session id", async () => {
+    const alice = new WhisperCipher("session-a");
+    const bob = new WhisperCipher("session-b");
+
+    const alicePublic = await alice.init();
+    const bobPublic = await bob.init();
+    await alice.acceptPeerKey(bobPublic!);
+    await bob.acceptPeerKey(alicePublic!);
+
+    const envelope = await alice.encrypt({ text: "wrong room" });
+    expect(await bob.decrypt(envelope!)).toBeNull();
+  });
+
+  it("purges registered crypto sessions on panic", () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    registerCryptoSession("one", first);
+    registerCryptoSession("two", second);
+
+    purgeCryptoSession();
+    expect(first).toHaveBeenCalledOnce();
+    expect(second).toHaveBeenCalledOnce();
+
+    // Purging again is a no-op: handlers were dropped.
+    purgeCryptoSession();
+    expect(first).toHaveBeenCalledOnce();
   });
 });
