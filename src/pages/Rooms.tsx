@@ -16,6 +16,7 @@ import { SavedAffirmationsDialog } from "@/components/SavedAffirmationsDialog";
 import { AboutDialog } from "@/components/AboutDialog";
 import { BookmarksDialog } from "@/components/BookmarksDialog";
 import { DeleteAccountDialog } from "@/components/DeleteAccountDialog";
+import { FeedbackDialog } from "@/components/FeedbackDialog";
 import { syncBookmarksFromServer } from "@/utils/bookmarks";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { usePageMeta } from "@/hooks/usePageMeta";
@@ -44,6 +45,7 @@ const Rooms = () => {
   const [showAbout, setShowAbout] = useState(false);
   const [showBookmarks, setShowBookmarks] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
+  const [showFeedback, setShowFeedback] = useState(false);
   const navigate = useNavigate();
   const { activeUsers } = useActiveUsers();
   const { mentionRooms, markRoomSeen } = useMentionBadges(currentUser?.nickname);
@@ -131,12 +133,13 @@ const Rooms = () => {
               onShowAbout={() => setShowAbout(true)}
               onShowBookmarks={() => setShowBookmarks(true)}
               onShowDeleteAccount={() => setShowDelete(true)}
+              onShowFeedback={() => setShowFeedback(true)}
             />
           </div>
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-6 sm:py-8">
+      <main className="container mx-auto px-4 py-6 pb-28 sm:py-8 sm:pb-28">
         <div className="mb-4 sm:mb-6">
           <h2 className="text-2xl sm:text-3xl font-bold mb-1 sm:mb-2">Choose a Room</h2>
           <p className="text-sm sm:text-base text-muted-foreground">Join a conversation that resonates with you</p>
@@ -234,6 +237,7 @@ const Rooms = () => {
       <AboutDialog open={showAbout} onOpenChange={setShowAbout} />
       <BookmarksDialog open={showBookmarks} onOpenChange={setShowBookmarks} />
       <DeleteAccountDialog open={showDelete} onOpenChange={setShowDelete} />
+      <FeedbackDialog open={showFeedback} onOpenChange={setShowFeedback} />
       <DailyAffirmation />
     </div>
   );

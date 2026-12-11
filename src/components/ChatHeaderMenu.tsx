@@ -6,7 +6,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Menu, HelpCircle, Search, Users, Moon, Sun, ShieldAlert } from "lucide-react";
+import { Menu, HelpCircle, Search, Users, Moon, Sun, ShieldAlert, Megaphone } from "lucide-react";
 import { WhisperInbox } from "@/components/WhisperInbox";
 import { useTheme } from "next-themes";
 import { quickExit } from "@/utils/quickExit";
@@ -17,6 +17,8 @@ interface ChatHeaderMenuProps {
   onToggleUsers: () => void;
   showSearch: boolean;
   showActiveUsers: boolean;
+  /** Only provided to verified moderators. */
+  onOpenAnnouncement?: () => void;
   whisperProps: {
     pendingRequests: any[];
     outgoingPending?: any[];
@@ -34,6 +36,7 @@ export const ChatHeaderMenu = ({
   onToggleUsers,
   showSearch,
   showActiveUsers,
+  onOpenAnnouncement,
   whisperProps,
 }: ChatHeaderMenuProps) => {
   const { theme, setTheme } = useTheme();
@@ -61,6 +64,12 @@ export const ChatHeaderMenu = ({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
+          {onOpenAnnouncement && (
+            <DropdownMenuItem onClick={onOpenAnnouncement}>
+              <Megaphone className="h-4 w-4 mr-2 text-amber-500" />
+              Broadcast notice
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onClick={onToggleUsers}>
             <Users className="h-4 w-4 mr-2" />
             {showActiveUsers ? "Hide Users" : "Active Users"}

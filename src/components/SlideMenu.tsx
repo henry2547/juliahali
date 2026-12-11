@@ -20,6 +20,7 @@ import {
   UserX,
   UserRound,
   MessagesSquare,
+  MessageSquarePlus,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useNavigate } from "react-router-dom";
@@ -34,6 +35,7 @@ interface SlideMenuProps {
   onShowAbout?: () => void;
   onShowBookmarks?: () => void;
   onShowDeleteAccount?: () => void;
+  onShowFeedback?: () => void;
 }
 
 const INVITE_TEXT =
@@ -99,6 +101,7 @@ export const SlideMenu = ({
   onShowAbout,
   onShowBookmarks,
   onShowDeleteAccount,
+  onShowFeedback,
 }: SlideMenuProps) => {
   const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
@@ -205,6 +208,14 @@ export const SlideMenu = ({
             onClick={handleInvite}
           />
           <MenuItem icon={HelpCircle} label="Help & Guide" onClick={onShowHelp} />
+          {onShowFeedback && (
+            <MenuItem
+              icon={MessageSquarePlus}
+              label="Send feedback"
+              hint="Reaches the moderators anonymously"
+              onClick={onShowFeedback}
+            />
+          )}
           {onShowAbout && <MenuItem icon={Info} label="About us" onClick={onShowAbout} />}
 
           <SectionLabel>Session</SectionLabel>

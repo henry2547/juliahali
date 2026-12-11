@@ -35,6 +35,8 @@ export interface DesktopNotificationInput {
   body: string;
   /** Room opened when the notification is clicked. */
   roomId?: string;
+  /** Explicit in-app route opened on click (overrides `roomId`). */
+  url?: string;
   /** Notifications sharing a tag replace each other instead of stacking. */
   tag?: string;
   /** Keep the notification on screen until dismissed (mentions). */
@@ -50,6 +52,7 @@ export const showDesktopNotification = async ({
   title,
   body,
   roomId,
+  url,
   tag,
   requireInteraction,
 }: DesktopNotificationInput): Promise<boolean> => {
@@ -61,7 +64,7 @@ export const showDesktopNotification = async ({
     badge: "/icons/favicon-32.png",
     tag,
     requireInteraction,
-    data: { url: roomId ? `/room/${roomId}` : "/rooms" },
+    data: { url: url ?? (roomId ? `/room/${roomId}` : "/rooms") },
   };
 
   const registration = await getRegistration();

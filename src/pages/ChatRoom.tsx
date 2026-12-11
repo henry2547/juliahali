@@ -20,8 +20,7 @@ import { sanitizeMessage, containsProfanity } from "@/utils/profanityFilter";
 import { getRoomTheme } from "@/utils/roomThemes";
 import { RealtimeChannel } from "@supabase/supabase-js";
 import { useRoomActiveUsers } from "@/hooks/useActiveUsers";
-import { useWhisper } from "@/hooks/useWhisper";
-import { WhisperChat } from "@/components/WhisperChat";
+import { useWhisperContext } from "@/contexts/WhisperProvider";
 import { ChatHeaderMenu } from "@/components/ChatHeaderMenu";
 import { cn } from "@/lib/utils";
 import { Search } from "lucide-react";
@@ -36,6 +35,15 @@ import { mergeIncomingMessage, replaceOptimisticMessage } from "@/utils/messageM
 import { getGroupPosition } from "@/utils/messageGrouping";
 import { RoomHeatBadge } from "@/components/RoomHeatBadge";
 import { getHeatLevel } from "@/utils/roomThemes";
+import { useAnnouncements } from "@/hooks/useAnnouncements";
+import { AnnouncementComposer } from "@/components/moderation/AnnouncementComposer";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Megaphone } from "lucide-react";
 
 interface Message {
   id: string;
@@ -91,7 +99,10 @@ const ChatRoom = () => {
   const { activeUsers } = useRoomActiveUsers(roomId);
   const [showActiveUsers, setShowActiveUsers] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
-  const whisper = useWhisper(currentUser?.id, currentUser?.nickname);
+  const [isModerator, setIsModerator] = useState(false);
+  const [showAnnouncer, setShowAnnouncer] = useState(false);
+  const whisper = useWhisperContext();
+  const { announcements } = useAnnouncements(roomId);
   const [guidelinesAccepted, setGuidelinesAccepted] = useState(() => {
     return localStorage.getItem("julia-hali-guidelines-accepted") === "true";
   });
@@ -377,6 +388,15 @@ const ChatRoom = () => {
 
     if (!userData) { navigate("/"); return; }
     setCurrentUser(userData);
+
+    // Only verified moderators get the broadcast composer in the chat menu.
+    const { data: roleRow } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .in("role", ["moderator", "admin"])
+      .maybeSingle();
+    setIsModerator(!!roleRow);
 
     // Live-watch this user's profile for bans (is_deleted flips to true)
     const banChannel = supabase
@@ -728,6 +748,7 @@ const ChatRoom = () => {
           onToggleUsers={() => setShowActiveUsers(!showActiveUsers)}
           showSearch={showSearch}
           showActiveUsers={showActiveUsers}
+          onOpenAnnouncement={isModerator ? () => setShowAnnouncer(true) : undefined}
           whisperProps={{
             pendingRequests: whisper.pendingRequests,
             outgoingPending: whisper.outgoingPending,
@@ -793,6 +814,15 @@ const ChatRoom = () => {
             <ChatSkeleton />
           ) : (
             <div className="py-4 max-w-4xl mx-auto space-y-1">
+              {announcements.map((announcement) => (
+                <PinnedAnnouncement
+                  key={announcement.id}
+                  message={announcement.body}
+                  title={announcement.title}
+                  announcementId={announcement.id}
+                  className="mb-2 rounded-2xl border shadow-sm"
+                />
+              ))}
               {filteredMessages.map((message, index) => {
                 const prevMessage = index > 0 ? filteredMessages[index - 1] : null;
                 const showDateSeparator = shouldShowDateSeparator(
@@ -890,7 +920,7 @@ const ChatRoom = () => {
       )}
 
       {/* Input */}
-      <div className="relative border-t bg-card/80 p-2 backdrop-blur-xl sm:p-4 dark:border-white/10 dark:bg-[#0B0F17]/80">
+      <div className="relative border-t bg-card/80 p-2 pb-[4.5rem] backdrop-blur-xl sm:p-4 sm:pb-[4.5rem] dark:border-white/10 dark:bg-[#0B0F17]/80">
         {currentUser?.is_deleted ? (
           <div className="max-w-4xl mx-auto rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-center">
             <p className="text-sm font-medium text-destructive">Access restricted</p>
@@ -937,22 +967,19 @@ const ChatRoom = () => {
         )}
       </div>
       <HelpDialog open={showHelp} onOpenChange={setShowHelp} />
-      {/* Whisper Chat Overlay */}
-      {whisper.activeChat && (
-        <WhisperChat
-          otherNickname={
-            whisper.activeChat.sender_id === currentUser?.id
-              ? whisper.activeChat.receiver_nickname
-              : whisper.activeChat.sender_nickname
-          }
-          currentUserId={currentUser?.id || ""}
-          messages={whisper.whisperMessages}
-          onSend={whisper.sendWhisperMessage}
-          onClose={whisper.closeChat}
-          keyReady={whisper.keyReady}
-          safetyNumber={whisper.safetyNumber}
-        />
-      )}
+
+      {/* Moderator broadcast composer (verified moderators only) */}
+      <Dialog open={showAnnouncer} onOpenChange={setShowAnnouncer}>
+        <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto border-border/60 bg-card/95 backdrop-blur-xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Megaphone className="h-5 w-5 text-amber-500" />
+              Broadcast notice
+            </DialogTitle>
+          </DialogHeader>
+          <AnnouncementComposer defaultRoomId={roomId} onSent={() => setShowAnnouncer(false)} />
+        </DialogContent>
+      </Dialog>
 
       {/* My profile */}
       <UserProfileDialog

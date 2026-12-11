@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
-interface ActiveUser {
+export interface ActiveUser {
   nickname: string;
   user_id: string;
   last_active: string | null;
@@ -9,12 +9,17 @@ interface ActiveUser {
 
 export const useActiveUsers = () => {
   const [activeUsers, setActiveUsers] = useState<Record<string, ActiveUser[]>>({});
+  // Several components can watch active users at once (dock, hub, rooms);
+  // each mount needs its own topic or Supabase rejects the second subscription.
+  const channelNameRef = useRef(
+    `active-users-${Math.random().toString(36).slice(2, 10)}`
+  );
 
   useEffect(() => {
     loadActiveUsers();
     
     const channel = supabase
-      .channel("active-users-global")
+      .channel(channelNameRef.current)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "users" },

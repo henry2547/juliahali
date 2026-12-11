@@ -19,6 +19,8 @@ import OAuthConsent from "./pages/OAuthConsent";
 import OfflineOverlay from "./components/OfflineOverlay";
 import SplashScreen from "./components/SplashScreen";
 import { MessageNotifications } from "./components/MessageNotifications";
+import { BottomNav } from "./components/BottomNav";
+import { WhisperProvider } from "./contexts/WhisperProvider";
 
 const queryClient = new QueryClient();
 
@@ -53,8 +55,9 @@ const App = () => {
           <OfflineOverlay />
           {showSplash && <SplashScreen onDone={finishSplash} />}
           <BrowserRouter>
-            <MessageNotifications />
-            <Routes>
+            <WhisperProvider>
+              <MessageNotifications />
+              <Routes>
               <Route path="/" element={<Landing />} />
               <Route path="/rooms" element={<Rooms />} />
               <Route path="/room/:roomId" element={<ChatRoom />} />
@@ -66,8 +69,10 @@ const App = () => {
               <Route path="/recovery" element={<Recovery />} />
               <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-              <Route path="*" element={<NotFound />} />
-            </Routes>
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+              <BottomNav />
+            </WhisperProvider>
           </BrowserRouter>
         </TooltipProvider>
       </QueryClientProvider>

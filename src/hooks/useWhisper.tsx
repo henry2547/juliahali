@@ -10,6 +10,9 @@ import {
 } from "@/utils/whisperMessages";
 import { WhisperCipher } from "@/utils/whisperCipher";
 import { registerSession, type SafetyNumber } from "@/utils/e2ee";
+import { playChime } from "@/utils/notificationSound";
+import { readPrefs } from "@/hooks/useNotificationPrefs";
+import { showDesktopNotification } from "@/utils/desktopNotifications";
 
 interface DmRequest {
   id: string;
@@ -74,18 +77,37 @@ export const useWhisper = (currentUserId: string | undefined, currentNickname: s
         const row = payload.new;
         if (!row) return;
 
-        // Someone wants to whisper you
+        // Someone wants to whisper you — alert with one-tap actions.
         if (payload.eventType === "INSERT" && row.receiver_id === currentUserId) {
-          toast(`${row.sender_nickname} wants to whisper with you`, {
-            description: "Open Whispers to accept or decline",
+          const request = row as DmRequest;
+          toast(`Whisper from @${row.sender_nickname}`, {
+            description: "Tap to open private conversation",
             position: "top-center",
+            duration: 10000,
+            action: {
+              label: "Accept & chat",
+              onClick: () => {
+                void acceptRequest(request.id).then(() =>
+                  openChat({ ...request, status: "accepted" })
+                );
+              },
+            },
+            cancel: {
+              label: "Decline",
+              onClick: () => {
+                void rejectRequest(request.id);
+              },
+            },
           });
-          if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-            new Notification("New whisper request", {
-              body: `${row.sender_nickname} wants to whisper with you`,
-              icon: "/icons/icon-192.png",
-            });
-          }
+
+          if (readPrefs().sound) playChime();
+
+          void showDesktopNotification({
+            title: `Whisper from @${row.sender_nickname}`,
+            body: "Tap to open private conversation",
+            tag: `whisper-${row.id}`,
+            url: `/rooms?whisper=${row.id}`,
+          });
         }
 
         // Your request was accepted
