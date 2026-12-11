@@ -305,16 +305,13 @@ WITH CHECK (
 );
 
 -- ---------------------------------------------------------------------------
--- 5. Rotate out the moderator password that was committed to this repository
+-- 5. Moderator password: left untouched on purpose
 -- ---------------------------------------------------------------------------
--- Password sign-in is disabled for that account so the published password can
--- never be used again. The account itself stays, and the owner sets a new
--- password in Supabase → Authentication → Users → the account → Reset password
--- (or with: update auth.users set encrypted_password = crypt('<new>', gen_salt('bf'))
---  where email = 'henrynjue255@gmail.com';).
-UPDATE auth.users
-SET encrypted_password = NULL,
-    updated_at = now()
-WHERE email = 'henrynjue255@gmail.com';
+-- The moderator password was committed to this repository's history, so it
+-- should still be rotated by hand in Supabase → Authentication → Users → the
+-- moderator account → Reset password. This migration deliberately does not
+-- change it: nulling `encrypted_password` would lock the moderator out of the
+-- email/password sign-in used by the moderation screens, and the owner has
+-- asked for the account to keep working as it is.
 
 NOTIFY pgrst, 'reload schema';
