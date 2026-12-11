@@ -62,11 +62,16 @@ interface UserRow {
   created_at: string;
 }
 
+/** Two tabs per row on phones, all five across on wider screens. */
+const tabClass =
+  "flex-1 min-w-[calc(50%-0.25rem)] justify-center text-xs sm:min-w-0 sm:text-sm";
+
 const ModerationPanelContent = () => {
   const [reported, setReported] = useState<ReportedMessage[]>([]);
   const [users, setUsers] = useState<UserRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
+  const [reportSearch, setReportSearch] = useState("");
   const [banTarget, setBanTarget] = useState<{ id: string; nickname: string } | null>(null);
   const [newFeedback, setNewFeedback] = useState(0);
 
@@ -160,6 +165,17 @@ const ModerationPanelContent = () => {
     return users.filter((u) => u.nickname.toLowerCase().includes(q));
   }, [users, search]);
 
+  const visibleReports = useMemo(() => {
+    const q = reportSearch.trim().toLowerCase();
+    if (!q) return reported;
+    return reported.filter(
+      (m) =>
+        m.nickname.toLowerCase().includes(q) ||
+        m.text.toLowerCase().includes(q) ||
+        m.reasons.some((reason) => reason.toLowerCase().includes(q))
+    );
+  }, [reported, reportSearch]);
+
   const bannedCount = users.filter((u) => u.is_deleted).length;
   const openReports = reported.filter((m) => !m.isDeleted).length;
 
@@ -204,11 +220,11 @@ const ModerationPanelContent = () => {
         </div>
 
         <Tabs defaultValue="reports">
-          <TabsList className="grid grid-cols-2 sm:grid-cols-5 w-full max-w-2xl">
-            <TabsTrigger value="reports">
+          <TabsList className="flex h-auto w-full max-w-2xl flex-wrap gap-1 rounded-xl p-1">
+            <TabsTrigger value="reports" className={tabClass}>
               <Flag className="h-4 w-4 mr-1" />Reports
             </TabsTrigger>
-            <TabsTrigger value="feedback">
+            <TabsTrigger value="feedback" className={tabClass}>
               <MessageSquarePlus className="h-4 w-4 mr-1" />Feedback
               {newFeedback > 0 && (
                 <span className="ml-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-bold text-destructive-foreground">
@@ -216,26 +232,43 @@ const ModerationPanelContent = () => {
                 </span>
               )}
             </TabsTrigger>
-            <TabsTrigger value="broadcast">
+            <TabsTrigger value="broadcast" className={tabClass}>
               <Megaphone className="h-4 w-4 mr-1" />Broadcast
             </TabsTrigger>
-            <TabsTrigger value="users">
+            <TabsTrigger value="users" className={tabClass}>
               <Users className="h-4 w-4 mr-1" />Users
             </TabsTrigger>
-            <TabsTrigger value="rules">
+            <TabsTrigger value="rules" className={tabClass}>
               <ShieldCheck className="h-4 w-4 mr-1" />Rules
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="reports" className="space-y-2 mt-3">
+            {reported.length > 0 && (
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search reports by nickname, text or reason…"
+                  value={reportSearch}
+                  onChange={(e) => setReportSearch(e.target.value)}
+                  className="pl-9"
+                />
+              </div>
+            )}
             {reported.length === 0 ? (
               <Card>
                 <CardContent className="py-12 text-center text-sm text-muted-foreground">
                   Nothing reported. Community is calm ✨
                 </CardContent>
               </Card>
+            ) : visibleReports.length === 0 ? (
+              <Card>
+                <CardContent className="py-8 text-center text-sm text-muted-foreground">
+                  No reports match “{reportSearch}”.
+                </CardContent>
+              </Card>
             ) : (
-              reported.map((m) => (
+              visibleReports.map((m) => (
                 <Card
                   key={m.messageId}
                   className={`transition-all ${m.isDeleted ? "opacity-60" : "hover:shadow-md"}`}

@@ -43,6 +43,29 @@ export const ModeratorGate = ({ children }: { children: ReactNode }) => {
     void checkRole();
   }, [checkRole]);
 
+  // Security: drop a moderator session that has been idle for 20 minutes.
+  useEffect(() => {
+    if (!isMod) return;
+    let lastActive = Date.now();
+    const bump = () => {
+      lastActive = Date.now();
+    };
+    const events: (keyof WindowEventMap)[] = ["pointerdown", "keydown", "touchstart"];
+    events.forEach((event) => window.addEventListener(event, bump, { passive: true }));
+
+    const timer = window.setInterval(() => {
+      if (Date.now() - lastActive < 20 * 60 * 1000) return;
+      window.clearInterval(timer);
+      toast.error("Signed out after 20 minutes of inactivity");
+      void supabase.auth.signOut().then(() => setIsMod(false));
+    }, 30_000);
+
+    return () => {
+      events.forEach((event) => window.removeEventListener(event, bump));
+      window.clearInterval(timer);
+    };
+  }, [isMod]);
+
   const handleSignIn = async (e: FormEvent) => {
     e.preventDefault();
     setSigningIn(true);

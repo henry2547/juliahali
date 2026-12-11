@@ -87,9 +87,7 @@ export const useWhisper = (currentUserId: string | undefined, currentNickname: s
             action: {
               label: "Accept & chat",
               onClick: () => {
-                void acceptRequest(request.id).then(() =>
-                  openChat({ ...request, status: "accepted" })
-                );
+                void acceptRequest(request.id);
               },
             },
             cancel: {
@@ -154,8 +152,9 @@ export const useWhisper = (currentUserId: string | undefined, currentNickname: s
     }
   };
 
-  // Accept a request
+  // Accept a request and jump straight into the encrypted chat
   const acceptRequest = async (requestId: string) => {
+    const request = pendingRequests.find((r) => r.id === requestId);
     try {
       const { error } = await supabase
         .from("dm_requests")
@@ -164,6 +163,7 @@ export const useWhisper = (currentUserId: string | undefined, currentNickname: s
       if (error) throw error;
       toast.success("Whisper request accepted");
       loadRequests();
+      if (request) openChat({ ...request, status: "accepted" });
     } catch (e) {
       console.error(e);
       toast.error("Failed to accept request");
