@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { readPrefs } from "@/hooks/useNotificationPrefs";
@@ -42,27 +41,19 @@ interface SystemBatch {
 }
 
 /**
- * App-wide "new message" banner. Listens to every room's inserts, skips the
- * current user's own messages and the room already on screen (ChatRoom shows
- * its own in-room toast), then shows the sender, room and message body for
- * three seconds. Clicking the banner opens the room it came from.
+ * App-wide "new message" banner and chime. Listens to every room's inserts and
+ * skips only the current user's own messages, so a message shows up in every
+ * room — the one on screen included. The banner shows the sender, room and
+ * message body for three seconds, and clicking it opens the room it came from.
  */
 export const MessageNotifications = () => {
-  const location = useLocation();
   const [notification, setNotification] = useState<MessageNotification | null>(null);
   const currentUserIdRef = useRef<string | null>(null);
-  const currentRoomIdRef = useRef<string | null>(null);
   const roomsRef = useRef<Map<string, RoomInfo>>(new Map());
   const seenIdsRef = useRef<Set<string>>(new Set());
   const hideTimerRef = useRef<number | null>(null);
   const batchesRef = useRef<Map<string, SystemBatch>>(new Map());
   const lastSystemSentRef = useRef(0);
-
-  // Remember which conversation is on screen so it isn't notified twice.
-  useEffect(() => {
-    const match = /^\/room\/([^/?#]+)/.exec(location.pathname);
-    currentRoomIdRef.current = match ? match[1] : null;
-  }, [location.pathname]);
 
   // Banner hides itself after three seconds, like a phone notification.
   useEffect(() => {
@@ -188,7 +179,6 @@ export const MessageNotifications = () => {
           const myUserId = currentUserIdRef.current;
           if (!myUserId || message.user_id === myUserId) return;
           if (message.is_deleted) return;
-          if (currentRoomIdRef.current === message.room_id) return;
           if (seenIdsRef.current.has(message.id)) return;
 
           seenIdsRef.current.add(message.id);

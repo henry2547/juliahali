@@ -29,8 +29,7 @@ import { OnboardingTour } from "@/components/OnboardingTour";
 import { ScrollToBottom } from "@/components/ScrollToBottom";
 import { useBackgroundNotifier } from "@/hooks/useBackgroundNotifier";
 import { useNotifications } from "@/hooks/useNotifications";
-import { useNotificationPrefs, readPrefs } from "@/hooks/useNotificationPrefs";
-import { playChime } from "@/utils/notificationSound";
+import { useNotificationPrefs } from "@/hooks/useNotificationPrefs";
 import BannedScreen from "@/components/BannedScreen";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { mergeIncomingMessage, replaceOptimisticMessage } from "@/utils/messageMerge";
@@ -84,16 +83,8 @@ const ChatRoom = () => {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [bgMsgTrigger, setBgMsgTrigger] = useState(0);
   const isAtBottomRef = useRef(true);
-  const lastChimedMessageIdRef = useRef<string | null>(null);
   const channelRef = useRef<RealtimeChannel | null>(null);
-  const notifThrottleRef = useRef<{
-    timer: ReturnType<typeof setTimeout> | null;
-    pending: Message | null;
-    countSinceLast: number;
-    lastSentAt: number;
-  }>({ timer: null, pending: null, countSinceLast: 0, lastSentAt: 0 });
   const { activeUsers } = useRoomActiveUsers(roomId);
   const [showActiveUsers, setShowActiveUsers] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
@@ -194,14 +185,10 @@ const ChatRoom = () => {
       if (channelRef.current) {
         supabase.removeChannel(channelRef.current);
       }
-      if (notifThrottleRef.current.timer) {
-        clearTimeout(notifThrottleRef.current.timer);
-        notifThrottleRef.current.timer = null;
-      }
     };
   }, [roomId]);
 
-  const { permission, requestPermission, sendNotification } = useNotifications();
+  const { permission, requestPermission } = useNotifications();
   const { prefs: notifPrefs } = useNotificationPrefs();
 
   // Ask for notification permission once after the user accepts guidelines
@@ -285,92 +272,19 @@ const ChatRoom = () => {
 
     const isWindowActive = !document.hidden && document.hasFocus();
 
-    // Chime once per incoming message while the window is focused. When it is
-    // hidden/unfocused, useBackgroundNotifier plays the sound instead.
-    if (isIncoming && last.id !== lastChimedMessageIdRef.current) {
-      lastChimedMessageIdRef.current = last.id;
-      if (isWindowActive && readPrefs().sound) playChime();
-    }
-
+    // The banner, chime and OS notifications are raised app-wide by
+    // MessageNotifications for every room, this one included. Here we only
+    // keep the room's scroll position and unread badge in sync.
     if (isAtBottomRef.current && isWindowActive) {
       scrollToBottom();
       setUnreadCount(0);
     } else if (isIncoming) {
       setUnreadCount((c) => c + 1);
-
-      // Foreground in-app toast (top of screen) so notifications "pop" like WhatsApp
-      // even when the tab is focused but user is scrolled up.
-      if (isWindowActive) {
-        const myNick = currentUser?.nickname;
-        const isMention = myNick && new RegExp(`@${myNick}\\b`, "i").test(last.text);
-        toast(
-          `${last.nickname}: ${last.text.slice(0, 80)}${last.text.length > 80 ? "…" : ""}`,
-          {
-            description: isMention ? "mentioned you" : `${room?.emoji ?? "💬"} ${room?.name ?? ""}`,
-            duration: 3000,
-            position: "top-center",
-            action: {
-              label: "View",
-              onClick: () => scrollToBottom(),
-            },
-          }
-        );
-      }
-
-      if (!isWindowActive) {
-        setBgMsgTrigger((t) => t + 1);
-
-        // WhatsApp-style desktop notification with throttling (max 1 per 3s)
-        if (notifPrefs.desktop) {
-          const myNick = currentUser?.nickname;
-          const isMention =
-            myNick && new RegExp(`@${myNick}\\b`, "i").test(last.text);
-
-          const fire = (msg: Message, batched: number) => {
-            const mention = myNick && new RegExp(`@${myNick}\\b`, "i").test(msg.text);
-            const roomLabel = `${room?.emoji ?? "💬"} ${room?.name ?? "Chat"}`;
-            const extra = batched > 1 ? ` (+${batched - 1} more)` : "";
-            const title = mention
-              ? `${roomLabel} — ${msg.nickname} mentioned you${extra}`
-              : `${roomLabel}${extra}`;
-            sendNotification(title, {
-              body: `${msg.nickname}: ${msg.text.slice(0, 140)}`,
-              tag: `room-${room?.id}`,
-              renotify: true,
-              requireInteraction: !!mention,
-            } as NotificationOptions);
-            notifThrottleRef.current.lastSentAt = Date.now();
-            notifThrottleRef.current.countSinceLast = 0;
-            notifThrottleRef.current.pending = null;
-          };
-
-          const t = notifThrottleRef.current;
-          const now = Date.now();
-          const THROTTLE_MS = 3000;
-          // Mentions always go through immediately (still respecting tag for grouping)
-          if (isMention || now - t.lastSentAt >= THROTTLE_MS) {
-            if (t.timer) { clearTimeout(t.timer); t.timer = null; }
-            fire(last, t.countSinceLast + 1);
-          } else {
-            t.pending = last;
-            t.countSinceLast += 1;
-            if (!t.timer) {
-              const wait = THROTTLE_MS - (now - t.lastSentAt);
-              t.timer = setTimeout(() => {
-                t.timer = null;
-                if (t.pending) fire(t.pending, t.countSinceLast);
-              }, Math.max(wait, 200));
-            }
-          }
-        }
-      }
     }
   }, [messages]);
 
   useBackgroundNotifier({
     unreadCount,
-    trigger: bgMsgTrigger,
-    soundEnabled: notifPrefs.sound,
     titleFlashEnabled: notifPrefs.titleFlash,
   });
 

@@ -1,41 +1,26 @@
 import { useEffect, useRef } from "react";
-import { playChime } from "@/utils/notificationSound";
 
 interface UseBackgroundNotifierOptions {
   unreadCount: number;
-  trigger: number; // increments when a new background message arrives
-  soundEnabled?: boolean;
   titleFlashEnabled?: boolean;
 }
 
 /**
- * Plays a soft sound and flashes the page title with unread count
- * when the tab is hidden. Restores original title when tab becomes visible
- * or unreadCount returns to 0.
+ * Flashes the page title with unread count when the tab is hidden. Restores
+ * the original title when the tab becomes visible or unreadCount returns to 0.
+ * Sound and the message banner are raised app-wide by MessageNotifications.
  */
 export const useBackgroundNotifier = ({
   unreadCount,
-  trigger,
-  soundEnabled = true,
   titleFlashEnabled = true,
 }: UseBackgroundNotifierOptions) => {
   const originalTitleRef = useRef<string>(typeof document !== "undefined" ? document.title : "");
   const intervalRef = useRef<number | null>(null);
-  const lastTriggerRef = useRef(0);
 
   // Capture original title once
   useEffect(() => {
     originalTitleRef.current = document.title.replace(/^\(\d+\)\s*•?\s*/, "");
   }, []);
-
-  // Play sound on each new background message
-  useEffect(() => {
-    if (trigger === 0 || trigger === lastTriggerRef.current) return;
-    lastTriggerRef.current = trigger;
-    if (document.hidden && soundEnabled) {
-      playChime();
-    }
-  }, [trigger, soundEnabled]);
 
   // Flash title while hidden + unread > 0
   useEffect(() => {
