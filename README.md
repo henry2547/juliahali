@@ -30,13 +30,13 @@ The UI and experience should feel close to **WhatsApp**, but with privacy and co
 
    * Use Firebase’s `signInAnonymously()` to generate unique user IDs.
    * Store nickname + UID in Firestore.
-   * Each nickname is locked to its UID for 3 days.
+   * Each nickname is locked to its UID permanently.
 
 2. **Nickname Lock:**
 
    * Save each active nickname in `/active_nicknames/{nickname}`.
-   * When a user tries to use a nickname that exists and hasn’t expired, reject it.
-   * Auto-delete nickname entries after 3 days (Cloud Function or TTL).
+   * When a user tries to use a nickname that already exists, reject it.
+   * Keep nickname entries (and their recovery key) permanently — only chat messages expire after 3 days.
    * Prevent anyone from logging in using someone else’s name.
 
 3. **Secure Rules:**

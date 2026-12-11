@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { showDesktopNotification } from "@/utils/desktopNotifications";
 
 export const useNotifications = () => {
   const [permission, setPermission] = useState<NotificationPermission>("default");
@@ -34,13 +35,16 @@ export const useNotifications = () => {
   };
 
   const sendNotification = (title: string, options?: NotificationOptions) => {
-    if (permission === "granted" && "Notification" in window) {
-      new Notification(title, {
-        icon: "/favicon.ico",
-        badge: "/favicon.ico",
-        ...options,
-      });
-    }
+    if (permission !== "granted") return;
+    const tag = options?.tag;
+    const roomId = tag?.startsWith("room-") ? tag.slice("room-".length) : undefined;
+    void showDesktopNotification({
+      title,
+      body: options?.body ?? "",
+      tag,
+      roomId,
+      requireInteraction: options?.requireInteraction,
+    });
   };
 
   return {

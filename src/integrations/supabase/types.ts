@@ -17,20 +17,20 @@ export type Database = {
       active_nicknames: {
         Row: {
           created_at: string
-          expires_at: string
+          expires_at: string | null
           nickname: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
-          expires_at?: string
+          expires_at?: string | null
           nickname: string
           user_id: string
         }
         Update: {
           created_at?: string
-          expires_at?: string
+          expires_at?: string | null
           nickname?: string
           user_id?: string
         }
@@ -43,6 +43,37 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      announcements: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string | null
+          expires_at: string | null
+          id: string
+          target_room_id: string | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          target_room_id?: string | null
+          title: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          target_room_id?: string | null
+          title?: string
+        }
+        Relationships: []
       }
       bookmarks: {
         Row: {
@@ -129,6 +160,37 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      feedback: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          message: string
+          room_id: string | null
+          status: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          created_at?: string
+          id?: string
+          message: string
+          room_id?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          message?: string
+          room_id?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: []
       }
       message_reactions: {
         Row: {
@@ -446,13 +508,12 @@ export type Database = {
           ban_reason: string | null
           ban_until: string | null
           created_at: string
-          expires_at: string
+          expires_at: string | null
           id: string
           is_deleted: boolean
           last_active: string | null
           nickname: string
           pre_ban_nickname: string | null
-          reclaim_token_hash: string | null
         }
         ComputedFields: never
         Insert: {
@@ -460,26 +521,24 @@ export type Database = {
           ban_reason?: string | null
           ban_until?: string | null
           created_at?: string
-          expires_at?: string
+          expires_at?: string | null
           id?: string
           is_deleted?: boolean
           last_active?: string | null
           nickname: string
           pre_ban_nickname?: string | null
-          reclaim_token_hash?: string | null
         }
         Update: {
           auth_uid?: string
           ban_reason?: string | null
           ban_until?: string | null
           created_at?: string
-          expires_at?: string
+          expires_at?: string | null
           id?: string
           is_deleted?: boolean
           last_active?: string | null
           nickname?: string
           pre_ban_nickname?: string | null
-          reclaim_token_hash?: string | null
         }
         Relationships: []
       }

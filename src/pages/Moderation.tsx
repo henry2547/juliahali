@@ -59,7 +59,7 @@ interface UserRow {
   is_deleted: boolean;
   last_active: string | null;
   created_at: string;
-  expires_at: string;
+  expires_at: string | null;
 }
 
 interface ReportRow {

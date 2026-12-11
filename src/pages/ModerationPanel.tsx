@@ -4,6 +4,8 @@ import {
   CircleDot,
   Flag,
   Home,
+  Megaphone,
+  MessageSquarePlus,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -15,6 +17,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { ModeratorGate } from "@/components/moderation/ModeratorGate";
 import { ModeratorHeader } from "@/components/moderation/ModeratorHeader";
 import { BanUserDialog } from "@/components/moderation/BanUserDialog";
+import { FeedbackQueue } from "@/components/moderation/FeedbackQueue";
+import { AnnouncementComposer } from "@/components/moderation/AnnouncementComposer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -64,6 +68,7 @@ const ModerationPanelContent = () => {
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [banTarget, setBanTarget] = useState<{ id: string; nickname: string } | null>(null);
+  const [newFeedback, setNewFeedback] = useState(0);
 
   usePageMeta("Moderation panel · Julia", "Review reports, remove content and enforce community rules.");
 
@@ -199,9 +204,20 @@ const ModerationPanelContent = () => {
         </div>
 
         <Tabs defaultValue="reports">
-          <TabsList className="grid grid-cols-3 w-full max-w-md">
+          <TabsList className="grid grid-cols-2 sm:grid-cols-5 w-full max-w-2xl">
             <TabsTrigger value="reports">
               <Flag className="h-4 w-4 mr-1" />Reports
+            </TabsTrigger>
+            <TabsTrigger value="feedback">
+              <MessageSquarePlus className="h-4 w-4 mr-1" />Feedback
+              {newFeedback > 0 && (
+                <span className="ml-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-bold text-destructive-foreground">
+                  {newFeedback}
+                </span>
+              )}
+            </TabsTrigger>
+            <TabsTrigger value="broadcast">
+              <Megaphone className="h-4 w-4 mr-1" />Broadcast
             </TabsTrigger>
             <TabsTrigger value="users">
               <Users className="h-4 w-4 mr-1" />Users
@@ -272,6 +288,14 @@ const ModerationPanelContent = () => {
                 </Card>
               ))
             )}
+          </TabsContent>
+
+          <TabsContent value="feedback" className="mt-3">
+            <FeedbackQueue onCountChange={setNewFeedback} />
+          </TabsContent>
+
+          <TabsContent value="broadcast" className="mt-3">
+            <AnnouncementComposer className="max-w-xl" />
           </TabsContent>
 
           <TabsContent value="users" className="space-y-2 mt-3">

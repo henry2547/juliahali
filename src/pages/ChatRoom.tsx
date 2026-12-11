@@ -20,8 +20,7 @@ import { sanitizeMessage, containsProfanity } from "@/utils/profanityFilter";
 import { getRoomTheme } from "@/utils/roomThemes";
 import { RealtimeChannel } from "@supabase/supabase-js";
 import { useRoomActiveUsers } from "@/hooks/useActiveUsers";
-import { useWhisper } from "@/hooks/useWhisper";
-import { WhisperChat } from "@/components/WhisperChat";
+import { useWhisperContext } from "@/contexts/WhisperProvider";
 import { ChatHeaderMenu } from "@/components/ChatHeaderMenu";
 import { cn } from "@/lib/utils";
 import { Search } from "lucide-react";
@@ -33,6 +32,18 @@ import { useNotificationPrefs } from "@/hooks/useNotificationPrefs";
 import BannedScreen from "@/components/BannedScreen";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { mergeIncomingMessage, replaceOptimisticMessage } from "@/utils/messageMerge";
+import { getGroupPosition } from "@/utils/messageGrouping";
+import { RoomHeatBadge } from "@/components/RoomHeatBadge";
+import { getHeatLevel } from "@/utils/roomThemes";
+import { useAnnouncements } from "@/hooks/useAnnouncements";
+import { AnnouncementComposer } from "@/components/moderation/AnnouncementComposer";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Megaphone } from "lucide-react";
 
 interface Message {
   id: string;
@@ -83,19 +94,15 @@ const ChatRoom = () => {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [bgMsgTrigger, setBgMsgTrigger] = useState(0);
   const isAtBottomRef = useRef(true);
   const channelRef = useRef<RealtimeChannel | null>(null);
-  const notifThrottleRef = useRef<{
-    timer: ReturnType<typeof setTimeout> | null;
-    pending: Message | null;
-    countSinceLast: number;
-    lastSentAt: number;
-  }>({ timer: null, pending: null, countSinceLast: 0, lastSentAt: 0 });
   const { activeUsers } = useRoomActiveUsers(roomId);
   const [showActiveUsers, setShowActiveUsers] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
-  const whisper = useWhisper(currentUser?.id, currentUser?.nickname);
+  const [isModerator, setIsModerator] = useState(false);
+  const [showAnnouncer, setShowAnnouncer] = useState(false);
+  const whisper = useWhisperContext();
+  const { announcements } = useAnnouncements(roomId);
   const [guidelinesAccepted, setGuidelinesAccepted] = useState(() => {
     return localStorage.getItem("julia-hali-guidelines-accepted") === "true";
   });
@@ -192,14 +199,10 @@ const ChatRoom = () => {
       if (channelRef.current) {
         supabase.removeChannel(channelRef.current);
       }
-      if (notifThrottleRef.current.timer) {
-        clearTimeout(notifThrottleRef.current.timer);
-        notifThrottleRef.current.timer = null;
-      }
     };
   }, [roomId]);
 
-  const { permission, requestPermission, sendNotification } = useNotifications();
+  const { permission, requestPermission } = useNotifications();
   const { prefs: notifPrefs } = useNotificationPrefs();
 
   // Ask for notification permission once after the user accepts guidelines
@@ -283,85 +286,19 @@ const ChatRoom = () => {
 
     const isWindowActive = !document.hidden && document.hasFocus();
 
+    // The banner, chime and OS notifications are raised app-wide by
+    // MessageNotifications for every room, this one included. Here we only
+    // keep the room's scroll position and unread badge in sync.
     if (isAtBottomRef.current && isWindowActive) {
       scrollToBottom();
       setUnreadCount(0);
     } else if (isIncoming) {
       setUnreadCount((c) => c + 1);
-
-      // Foreground in-app toast (top of screen) so notifications "pop" like WhatsApp
-      // even when the tab is focused but user is scrolled up.
-      if (isWindowActive) {
-        const myNick = currentUser?.nickname;
-        const isMention = myNick && new RegExp(`@${myNick}\\b`, "i").test(last.text);
-        toast(
-          `${last.nickname}: ${last.text.slice(0, 80)}${last.text.length > 80 ? "…" : ""}`,
-          {
-            description: isMention ? "mentioned you" : `${room?.emoji ?? "💬"} ${room?.name ?? ""}`,
-            duration: isMention ? 6000 : 3500,
-            position: "top-center",
-            action: {
-              label: "View",
-              onClick: () => scrollToBottom(),
-            },
-          }
-        );
-      }
-
-      if (!isWindowActive) {
-        setBgMsgTrigger((t) => t + 1);
-
-        // WhatsApp-style desktop notification with throttling (max 1 per 3s)
-        if (notifPrefs.desktop) {
-          const myNick = currentUser?.nickname;
-          const isMention =
-            myNick && new RegExp(`@${myNick}\\b`, "i").test(last.text);
-
-          const fire = (msg: Message, batched: number) => {
-            const mention = myNick && new RegExp(`@${myNick}\\b`, "i").test(msg.text);
-            const roomLabel = `${room?.emoji ?? "💬"} ${room?.name ?? "Chat"}`;
-            const extra = batched > 1 ? ` (+${batched - 1} more)` : "";
-            const title = mention
-              ? `${roomLabel} — ${msg.nickname} mentioned you${extra}`
-              : `${roomLabel}${extra}`;
-            sendNotification(title, {
-              body: `${msg.nickname}: ${msg.text.slice(0, 140)}`,
-              tag: `room-${room?.id}`,
-              renotify: true,
-              requireInteraction: !!mention,
-            } as NotificationOptions);
-            notifThrottleRef.current.lastSentAt = Date.now();
-            notifThrottleRef.current.countSinceLast = 0;
-            notifThrottleRef.current.pending = null;
-          };
-
-          const t = notifThrottleRef.current;
-          const now = Date.now();
-          const THROTTLE_MS = 3000;
-          // Mentions always go through immediately (still respecting tag for grouping)
-          if (isMention || now - t.lastSentAt >= THROTTLE_MS) {
-            if (t.timer) { clearTimeout(t.timer); t.timer = null; }
-            fire(last, t.countSinceLast + 1);
-          } else {
-            t.pending = last;
-            t.countSinceLast += 1;
-            if (!t.timer) {
-              const wait = THROTTLE_MS - (now - t.lastSentAt);
-              t.timer = setTimeout(() => {
-                t.timer = null;
-                if (t.pending) fire(t.pending, t.countSinceLast);
-              }, Math.max(wait, 200));
-            }
-          }
-        }
-      }
     }
   }, [messages]);
 
   useBackgroundNotifier({
     unreadCount,
-    trigger: bgMsgTrigger,
-    soundEnabled: notifPrefs.sound,
     titleFlashEnabled: notifPrefs.titleFlash,
   });
 
@@ -451,6 +388,15 @@ const ChatRoom = () => {
 
     if (!userData) { navigate("/"); return; }
     setCurrentUser(userData);
+
+    // Only verified moderators get the broadcast composer in the chat menu.
+    const { data: roleRow } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .in("role", ["moderator", "admin"])
+      .maybeSingle();
+    setIsModerator(!!roleRow);
 
     // Live-watch this user's profile for bans (is_deleted flips to true)
     const banChannel = supabase
@@ -774,6 +720,14 @@ const ChatRoom = () => {
                     <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-green-500"></span>
                   </span>
                   {activeUsers.length} online
+                  <RoomHeatBadge
+                    heat={getHeatLevel(
+                      messages.filter(
+                        (m) => Date.now() - new Date(m.created_at).getTime() < 60 * 60 * 1000,
+                      ).length,
+                    )}
+                    className="ml-1"
+                  />
                 </span>
               </p>
             </div>
@@ -794,6 +748,7 @@ const ChatRoom = () => {
           onToggleUsers={() => setShowActiveUsers(!showActiveUsers)}
           showSearch={showSearch}
           showActiveUsers={showActiveUsers}
+          onOpenAnnouncement={isModerator ? () => setShowAnnouncer(true) : undefined}
           whisperProps={{
             pendingRequests: whisper.pendingRequests,
             outgoingPending: whisper.outgoingPending,
@@ -859,6 +814,15 @@ const ChatRoom = () => {
             <ChatSkeleton />
           ) : (
             <div className="py-4 max-w-4xl mx-auto space-y-1">
+              {announcements.map((announcement) => (
+                <PinnedAnnouncement
+                  key={announcement.id}
+                  message={announcement.body}
+                  title={announcement.title}
+                  announcementId={announcement.id}
+                  className="mb-2 rounded-2xl border shadow-sm"
+                />
+              ))}
               {filteredMessages.map((message, index) => {
                 const prevMessage = index > 0 ? filteredMessages[index - 1] : null;
                 const showDateSeparator = shouldShowDateSeparator(
@@ -893,6 +857,12 @@ const ChatRoom = () => {
                       otherActiveCount={stableOtherCount}
                       roomId={roomId}
                       roomName={room?.name}
+                      groupPosition={getGroupPosition(
+                        filteredMessages,
+                        index,
+                        (m) => m.user_id,
+                        (m) => m.created_at,
+                      )}
                     />
                   </div>
                 );
@@ -950,7 +920,7 @@ const ChatRoom = () => {
       )}
 
       {/* Input */}
-      <div className="border-t p-2 sm:p-4 bg-card relative">
+      <div className="relative border-t bg-card/80 p-2 pb-[4.5rem] backdrop-blur-xl sm:p-4 sm:pb-[4.5rem] dark:border-white/10 dark:bg-[#0B0F17]/80">
         {currentUser?.is_deleted ? (
           <div className="max-w-4xl mx-auto rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-center">
             <p className="text-sm font-medium text-destructive">Access restricted</p>
@@ -965,7 +935,7 @@ const ChatRoom = () => {
               onSelect={handleMentionSelect}
               visible={mentionQuery !== null}
             />
-            <div data-tour="input" className="flex gap-2 max-w-4xl mx-auto">
+            <div data-tour="input" className="mx-auto flex max-w-4xl items-center gap-2">
               <Input
                 placeholder={
                   editingMessage
@@ -981,13 +951,13 @@ const ChatRoom = () => {
                 }}
                 maxLength={2000}
                 enterKeyHint="send"
-                className="flex-1 text-base sm:text-sm"
+                className="h-11 flex-1 rounded-full border-border/60 bg-background/60 text-base backdrop-blur sm:text-sm dark:border-white/10 dark:bg-white/[0.06]"
               />
               <Button
                 size="icon"
                 onClick={handleSendMessage}
                 disabled={isLoading || !messageText.trim()}
-                className="bg-primary hover:bg-primary/90 flex-shrink-0"
+                className="h-11 w-11 flex-shrink-0 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-[0_6px_18px_-6px_rgba(16,185,129,0.8)] transition-transform active:scale-95 disabled:opacity-40 disabled:shadow-none"
                 title={editingMessage ? "Save changes" : "Send message"}
               >
                 {editingMessage ? <Check className="h-4 w-4" /> : <Send className="h-4 w-4" />}
@@ -997,20 +967,19 @@ const ChatRoom = () => {
         )}
       </div>
       <HelpDialog open={showHelp} onOpenChange={setShowHelp} />
-      {/* Whisper Chat Overlay */}
-      {whisper.activeChat && (
-        <WhisperChat
-          otherNickname={
-            whisper.activeChat.sender_id === currentUser?.id
-              ? whisper.activeChat.receiver_nickname
-              : whisper.activeChat.sender_nickname
-          }
-          currentUserId={currentUser?.id || ""}
-          messages={whisper.whisperMessages}
-          onSend={whisper.sendWhisperMessage}
-          onClose={whisper.closeChat}
-        />
-      )}
+
+      {/* Moderator broadcast composer (verified moderators only) */}
+      <Dialog open={showAnnouncer} onOpenChange={setShowAnnouncer}>
+        <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto border-border/60 bg-card/95 backdrop-blur-xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Megaphone className="h-5 w-5 text-amber-500" />
+              Broadcast notice
+            </DialogTitle>
+          </DialogHeader>
+          <AnnouncementComposer defaultRoomId={roomId} onSent={() => setShowAnnouncer(false)} />
+        </DialogContent>
+      </Dialog>
 
       {/* My profile */}
       <UserProfileDialog

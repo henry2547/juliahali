@@ -51,7 +51,7 @@ const helpSections = [
       },
       {
         q: "How long does my session last?",
-        a: "Your nickname and messages are kept for 3 days. After that, they're automatically removed to protect your privacy.",
+        a: "Your messages are removed automatically after 3 days. Your nickname and recovery key are kept, so you can always come back to it.",
       },
       {
         q: "Can I change my nickname?",
@@ -59,7 +59,7 @@ const helpSections = [
       },
       {
         q: "Can I log back in?",
-        a: "Yes! If you return and your session is still active (within 3 days), you'll be logged back in automatically with your existing nickname.",
+        a: "Yes! Your nickname never expires. If your session is still active you'll be logged back in automatically, otherwise restore it with your recovery key.",
       },
     ],
   },
@@ -184,7 +184,7 @@ const helpSections = [
       },
       {
         q: "Is my data stored?",
-        a: "Messages and nicknames auto-delete after 3 days. No email, phone number, or personal data is ever collected.",
+        a: "Messages auto-delete after 3 days. Your nickname and recovery key stay. No email, phone number, or personal data is ever collected.",
       },
     ],
   },

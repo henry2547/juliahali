@@ -1,15 +1,14 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import { HelpDialog } from "@/components/HelpDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { SettingsDialog } from "@/components/SettingsDialog";
-import { HeaderMenu } from "@/components/HeaderMenu";
+import { SlideMenu } from "@/components/SlideMenu";
 import { useActiveUsers } from "@/hooks/useActiveUsers";
-import { RoomHeatBadge } from "@/components/RoomHeatBadge";
-import { getRoomTheme, getHeatLevel, HeatLevel } from "@/utils/roomThemes";
+import { getRoomTheme, getHeatLevel, heatConfig, HeatLevel } from "@/utils/roomThemes";
 import { useMentionBadges } from "@/hooks/useMentionBadges";
 import { cn } from "@/lib/utils";
 import { DailyAffirmation } from "@/components/DailyAffirmation";
@@ -17,6 +16,7 @@ import { SavedAffirmationsDialog } from "@/components/SavedAffirmationsDialog";
 import { AboutDialog } from "@/components/AboutDialog";
 import { BookmarksDialog } from "@/components/BookmarksDialog";
 import { DeleteAccountDialog } from "@/components/DeleteAccountDialog";
+import { FeedbackDialog } from "@/components/FeedbackDialog";
 import { syncBookmarksFromServer } from "@/utils/bookmarks";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { usePageMeta } from "@/hooks/usePageMeta";
@@ -45,6 +45,7 @@ const Rooms = () => {
   const [showAbout, setShowAbout] = useState(false);
   const [showBookmarks, setShowBookmarks] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
+  const [showFeedback, setShowFeedback] = useState(false);
   const navigate = useNavigate();
   const { activeUsers } = useActiveUsers();
   const { mentionRooms, markRoomSeen } = useMentionBadges(currentUser?.nickname);
@@ -108,13 +109,13 @@ const Rooms = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card/80 backdrop-blur-md sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-3 flex justify-between items-center">
+      <header className="sticky top-0 z-50 border-b border-border/60 bg-background/70 backdrop-blur-xl dark:border-white/10 dark:bg-[#0B0F17]/70">
+        <div className="container mx-auto flex items-center justify-between px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
             <img
               src="/julia-logo.jpg"
               alt="Julia logo"
-              className="h-9 w-9 flex-shrink-0 rounded-xl object-cover shadow-sm ring-1 ring-border"
+              className="h-9 w-9 flex-shrink-0 rounded-xl object-cover shadow-sm ring-1 ring-border dark:ring-white/10"
             />
             <div className="min-w-0">
               <h1 className="truncate text-xl font-bold text-primary sm:text-2xl">Julia</h1>
@@ -123,64 +124,100 @@ const Rooms = () => {
               )}
             </div>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             <ThemeToggle className="h-8 w-8" />
-            <HeaderMenu
+            <SlideMenu
               onShowHelp={() => setShowHelp(true)}
               onShowSettings={() => setShowSettings(true)}
-              showSettings
               onShowSavedAffirmations={() => setShowSaved(true)}
               onShowAbout={() => setShowAbout(true)}
               onShowBookmarks={() => setShowBookmarks(true)}
               onShowDeleteAccount={() => setShowDelete(true)}
+              onShowFeedback={() => setShowFeedback(true)}
             />
           </div>
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-6 sm:py-8">
+      <main className="container mx-auto px-4 py-6 pb-28 sm:py-8 sm:pb-28">
         <div className="mb-4 sm:mb-6">
           <h2 className="text-2xl sm:text-3xl font-bold mb-1 sm:mb-2">Choose a Room</h2>
           <p className="text-sm sm:text-base text-muted-foreground">Join a conversation that resonates with you</p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
           {rooms.map((room) => {
             const theme = getRoomTheme(room.theme);
+            const heat = heatConfig[room.heat];
             return (
               <Card
                 key={room.id}
-                className={cn("cursor-pointer transition-all hover:scale-[1.02] sm:hover:scale-105 hover:shadow-lg relative", theme.accentMuted)}
+                className={cn(
+                  "group relative cursor-pointer overflow-hidden rounded-2xl border-border/60 bg-card/70 backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_18px_40px_-24px_rgba(16,185,129,0.55)]",
+                  theme.accentMuted,
+                )}
                 onClick={() => { markRoomSeen(room.id); navigate(`/room/${room.id}`); }}
               >
-                {room.messageCount > 0 && (
-                  <div className={cn("absolute top-3 right-3 text-xs font-semibold px-2 py-1 rounded-full", theme.badge, theme.badgeText)}>
-                    {room.messageCount}
-                  </div>
+                {room.heat === "busy" && (
+                  <span
+                    aria-hidden
+                    className="animate-heat-pulse pointer-events-none absolute inset-0 rounded-[inherit] bg-gradient-to-br from-emerald-500/25 via-teal-500/10 to-transparent"
+                  />
                 )}
-                <CardHeader className="relative p-4 sm:p-6">
+                <CardHeader className="relative p-4 sm:p-5">
                   {mentionRooms.has(room.id) && (
                     <span
-                      className="absolute top-3 left-3 inline-flex items-center justify-center h-5 w-5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold shadow-md ring-2 ring-background animate-in zoom-in-50 duration-300"
+                      className="absolute left-3 top-3 inline-flex h-5 w-5 animate-in zoom-in-50 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground shadow-md ring-2 ring-background duration-300"
                       aria-label="You were mentioned in this room"
                       title="You were mentioned"
                     >
                       @
                     </span>
                   )}
-                  <div className="text-3xl sm:text-4xl mb-2">{room.emoji}</div>
-                  <CardTitle className={cn("text-lg sm:text-xl", theme.accent)}>{room.name}</CardTitle>
-                  <CardDescription className="text-xs sm:text-sm">{room.description}</CardDescription>
-                  <div className="flex items-center justify-between mt-2">
-                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <span className="relative flex h-2 w-2">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+
+                  <div className="absolute right-3 top-3 flex items-center gap-1.5">
+                    {room.messageCount > 0 && (
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                          theme.badge,
+                          theme.badgeText,
+                        )}
+                        title={`${room.messageCount} messages`}
+                      >
+                        <MessageCircle className="h-3 w-3" />
+                        {room.messageCount}
                       </span>
-                      <Users className="h-3 w-3" />
-                      <span>{activeUsers.length} online</span>
-                    </div>
-                    <RoomHeatBadge heat={room.heat} />
+                    )}
+                  </div>
+
+                  <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-2xl border border-border/60 bg-background/60 text-2xl shadow-sm dark:border-white/10 dark:bg-white/5">
+                    {room.emoji}
+                  </div>
+                  <CardTitle className={cn("text-lg sm:text-xl", theme.accent)}>{room.name}</CardTitle>
+                  <CardDescription className="line-clamp-2 text-xs sm:text-sm">
+                    {room.description}
+                  </CardDescription>
+
+                  <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium",
+                        room.heat === "busy"
+                          ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-600 dark:text-emerald-300"
+                          : "border-border/60 bg-background/50 text-muted-foreground dark:border-white/10 dark:bg-white/5",
+                      )}
+                    >
+                      <span>{heat.emoji}</span>
+                      {heat.label} now
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-background/50 px-2 py-0.5 text-[10px] text-muted-foreground dark:border-white/10 dark:bg-white/5">
+                      <span className="relative flex h-1.5 w-1.5">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-75" />
+                        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-green-500" />
+                      </span>
+                      {activeUsers.length} online
+                    </span>
                   </div>
                 </CardHeader>
               </Card>
@@ -200,6 +237,7 @@ const Rooms = () => {
       <AboutDialog open={showAbout} onOpenChange={setShowAbout} />
       <BookmarksDialog open={showBookmarks} onOpenChange={setShowBookmarks} />
       <DeleteAccountDialog open={showDelete} onOpenChange={setShowDelete} />
+      <FeedbackDialog open={showFeedback} onOpenChange={setShowFeedback} />
       <DailyAffirmation />
     </div>
   );
