@@ -5,8 +5,11 @@ import { RealtimeChannel } from "@supabase/supabase-js";
 import {
   appendWhisperMessage,
   receiveWhisperMessage,
+  type EncryptedWhisperEnvelope,
   type WhisperMessage,
 } from "@/utils/whisperMessages";
+import { WhisperCipher } from "@/utils/whisperCipher";
+import { registerSession, type SafetyNumber } from "@/utils/e2ee";
 
 interface DmRequest {
   id: string;
@@ -18,19 +21,28 @@ interface DmRequest {
   created_at: string;
 }
 
+export type WhisperSessionState = "connecting" | "ready";
+
 /**
- * Whisper = ephemeral private chat.
+ * Whisper = ephemeral, end-to-end encrypted private chat.
  *
- * Messages are broadcast over a channel whose name includes the DM request's
- * unguessable UUID, so only the two participants (who can read that request
- * through RLS) know where to listen. Nothing is written to the database, so
- * closing the tab or the chat wipes the conversation.
+ * Each session generates an ephemeral ECDH keypair in the browser. Both peers
+ * broadcast only their public key on a channel whose name includes the DM
+ * request's unguessable UUID (readable by the two participants through RLS).
+ * Every message is AES-GCM-256 encrypted with a fresh IV before it is
+ * broadcast, and nothing is ever written to the database. Closing the chat,
+ * closing the tab, or pressing Quick Exit destroys the session keys.
  */
 export const useWhisper = (currentUserId: string | undefined, currentNickname: string | undefined) => {
   const [pendingRequests, setPendingRequests] = useState<DmRequest[]>([]);
   const [activeChat, setActiveChat] = useState<DmRequest | null>(null);
   const [whisperMessages, setWhisperMessages] = useState<WhisperMessage[]>([]);
+  const [sessionState, setSessionState] = useState<WhisperSessionState>("connecting");
+  const [safetyNumber, setSafetyNumber] = useState<SafetyNumber | null>(null);
   const channelRef = useRef<RealtimeChannel | null>(null);
+  const cipherRef = useRef<WhisperCipher | null>(null);
+  const unregisterRef = useRef<(() => void) | null>(null);
+  const pendingEnvelopesRef = useRef<EncryptedWhisperEnvelope[]>([]);
 
   // Load DM requests involving this user
   const loadRequests = useCallback(async () => {
@@ -152,68 +164,189 @@ export const useWhisper = (currentUserId: string | undefined, currentNickname: s
       supabase.removeChannel(channelRef.current);
       channelRef.current = null;
     }
+    cipherRef.current?.destroy();
+    cipherRef.current = null;
+    unregisterRef.current?.();
+    unregisterRef.current = null;
+    pendingEnvelopesRef.current = [];
   }, []);
 
-  // Open an ephemeral chat via Realtime Broadcast
+  // Open an ephemeral, end-to-end encrypted chat over Realtime Broadcast.
   const openChat = (request: DmRequest) => {
     teardownChannel();
     setActiveChat(request);
     setWhisperMessages([]);
+    setSafetyNumber(null);
+    setSessionState("connecting");
+    pendingEnvelopesRef.current = [];
 
-    // The request UUID is only readable by the two participants (RLS), which
-    // keeps the channel name unguessable for everyone else.
+    if (!currentUserId) return;
+
     const participants = [request.sender_id, request.receiver_id];
-    const channelName = `whisper-${request.id}`;
+    const cipher = new WhisperCipher();
+    cipherRef.current = cipher;
+    unregisterRef.current = registerSession(request.id, () => cipher.destroy());
 
-    const channel = supabase
-      .channel(channelName, { config: { broadcast: { self: false } } })
-      .on("broadcast", { event: "whisper-msg" }, (payload) => {
-        const msg = payload.payload as WhisperMessage | undefined;
-        // Drops our own echo, third parties and duplicates in one place.
+    void (async () => {
+      let publicJwk: JsonWebKey | null = null;
+      try {
+        publicJwk = await cipher.init();
+      } catch (error) {
+        console.error("Could not start encrypted whisper session:", error);
+        toast.error("This browser cannot open an encrypted Whisper session");
+        return;
+      }
+      if (!publicJwk || cipherRef.current !== cipher) return;
+
+      const channel = supabase.channel(`whisper-${request.id}`, {
+        config: { broadcast: { self: false } },
+      });
+
+      const sendPublicKey = async () => {
+        if (cipherRef.current !== cipher) return;
+        await channel.send({
+          type: "broadcast",
+          event: "whisper-key",
+          payload: { senderId: currentUserId, publicKey: publicJwk },
+        });
+      };
+
+      const decryptAndAppend = async (envelope: EncryptedWhisperEnvelope) => {
+        const plaintext = await cipher.decrypt(envelope);
+        if (!plaintext) return false;
         setWhisperMessages((prev) =>
-          receiveWhisperMessage(prev, msg, currentUserId ?? "", participants)
+          receiveWhisperMessage(
+            prev,
+            {
+              id: envelope.id,
+              text: plaintext.text,
+              replyTo: plaintext.replyTo ?? null,
+              nickname: envelope.nickname,
+              senderId: envelope.senderId,
+              timestamp: envelope.timestamp,
+            },
+            currentUserId,
+            participants
+          )
         );
-      })
-      .subscribe();
+        return true;
+      };
 
-    channelRef.current = channel;
+      const flushPending = async () => {
+        if (!cipher.ready) return;
+        const queued = pendingEnvelopesRef.current;
+        pendingEnvelopesRef.current = [];
+        for (const envelope of queued) {
+          const ok = await decryptAndAppend(envelope);
+          if (!ok) pendingEnvelopesRef.current.push(envelope);
+        }
+      };
+
+      channel
+        .on("broadcast", { event: "whisper-key" }, (event) => {
+          const data = event.payload as { senderId?: string; publicKey?: JsonWebKey } | undefined;
+          if (!data?.senderId || !data.publicKey) return;
+          if (data.senderId === currentUserId || !participants.includes(data.senderId)) return;
+          if (cipherRef.current !== cipher) return;
+
+          void (async () => {
+            let changed = false;
+            try {
+              changed = await cipher.acceptPeerKey(data.publicKey as JsonWebKey);
+            } catch (error) {
+              console.error("Ignoring invalid whisper public key:", error);
+              return;
+            }
+            if (cipherRef.current !== cipher) return;
+            setSafetyNumber(await cipher.safetyNumber());
+            setSessionState("ready");
+            // A late joiner needs our public key again to derive the same secret.
+            if (changed) await sendPublicKey();
+            await flushPending();
+          })();
+        })
+        .on("broadcast", { event: "whisper-msg" }, (event) => {
+          const envelope = event.payload as EncryptedWhisperEnvelope | undefined;
+          if (!envelope?.id || !envelope.senderId) return;
+          if (envelope.senderId === currentUserId) return;
+          if (!participants.includes(envelope.senderId)) return;
+          if (cipherRef.current !== cipher) return;
+
+          void (async () => {
+            if (!cipher.ready) {
+              pendingEnvelopesRef.current.push(envelope);
+              return;
+            }
+            const ok = await decryptAndAppend(envelope);
+            if (!ok) pendingEnvelopesRef.current.push(envelope);
+          })();
+        })
+        .subscribe((status) => {
+          if (status === "SUBSCRIBED") void sendPublicKey();
+        });
+
+      channelRef.current = channel;
+    })();
   };
 
-  // Send a whisper message (broadcast only, no persistence)
-  const sendWhisperMessage = async (text: string) => {
+  // Encrypt, then broadcast. Plaintext never leaves this function.
+  const sendWhisperMessage = async (text: string, replyTo?: string | null) => {
     const clean = text.trim().slice(0, 2000);
-    if (!channelRef.current || !currentUserId || !currentNickname || !clean) return;
+    const cipher = cipherRef.current;
+    if (!channelRef.current || !cipher || !currentUserId || !currentNickname || !clean) return;
 
-    const msg: WhisperMessage = {
+    if (!cipher.ready) {
+      toast.error("Secure channel is still establishing — try again in a moment");
+      return;
+    }
+
+    const encrypted = await cipher.encrypt({ text: clean, replyTo: replyTo ?? null });
+    if (!encrypted) {
+      toast.error("Could not encrypt this message");
+      return;
+    }
+
+    const message: WhisperMessage = {
       id: crypto.randomUUID(),
       text: clean,
+      replyTo: replyTo ?? null,
       nickname: currentNickname,
       senderId: currentUserId,
       timestamp: new Date().toISOString(),
     };
 
-    setWhisperMessages((prev) => appendWhisperMessage(prev, msg));
+    setWhisperMessages((prev) => appendWhisperMessage(prev, message));
 
     await channelRef.current.send({
       type: "broadcast",
       event: "whisper-msg",
-      payload: msg,
+      payload: {
+        id: message.id,
+        senderId: message.senderId,
+        nickname: message.nickname,
+        timestamp: message.timestamp,
+        iv: encrypted.iv,
+        ciphertext: encrypted.ciphertext,
+      } satisfies EncryptedWhisperEnvelope,
     });
   };
 
-  // Close the chat (auto-destruct)
+  // Close the chat — destroys the session keys and the in-memory conversation.
   const closeChat = () => {
     teardownChannel();
     setActiveChat(null);
     setWhisperMessages([]);
+    setSafetyNumber(null);
+    setSessionState("connecting");
   };
 
-  // Closing the tab also drops the channel and the in-memory conversation.
+  // Closing the tab also wipes the keys and the conversation.
   useEffect(() => {
     const handlePageHide = () => {
       teardownChannel();
       setActiveChat(null);
       setWhisperMessages([]);
+      setSafetyNumber(null);
     };
     window.addEventListener("pagehide", handlePageHide);
     return () => {
@@ -243,5 +376,8 @@ export const useWhisper = (currentUserId: string | undefined, currentNickname: s
     activeChat,
     whisperMessages,
     sendWhisperMessage,
+    sessionState,
+    keyReady: sessionState === "ready",
+    safetyNumber,
   };
 };

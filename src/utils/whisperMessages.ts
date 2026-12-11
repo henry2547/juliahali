@@ -4,6 +4,24 @@ export interface WhisperMessage {
   nickname: string;
   senderId: string;
   timestamp: string;
+  /** Id of the whisper message this one replies to, if any. */
+  replyTo?: string | null;
+}
+
+/** What gets encrypted — never broadcast as plaintext. */
+export interface WhisperPlaintext {
+  text: string;
+  replyTo?: string | null;
+}
+
+/** Wire format: only ciphertext + IV travel over the channel. */
+export interface EncryptedWhisperEnvelope {
+  id: string;
+  senderId: string;
+  nickname: string;
+  timestamp: string;
+  iv: string;
+  ciphertext: string;
 }
 
 /** Append a locally sent whisper, never twice. */

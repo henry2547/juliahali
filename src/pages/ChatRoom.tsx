@@ -33,6 +33,9 @@ import { useNotificationPrefs } from "@/hooks/useNotificationPrefs";
 import BannedScreen from "@/components/BannedScreen";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { mergeIncomingMessage, replaceOptimisticMessage } from "@/utils/messageMerge";
+import { getGroupPosition } from "@/utils/messageGrouping";
+import { RoomHeatBadge } from "@/components/RoomHeatBadge";
+import { getHeatLevel } from "@/utils/roomThemes";
 
 interface Message {
   id: string;
@@ -697,6 +700,14 @@ const ChatRoom = () => {
                     <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-green-500"></span>
                   </span>
                   {activeUsers.length} online
+                  <RoomHeatBadge
+                    heat={getHeatLevel(
+                      messages.filter(
+                        (m) => Date.now() - new Date(m.created_at).getTime() < 60 * 60 * 1000,
+                      ).length,
+                    )}
+                    className="ml-1"
+                  />
                 </span>
               </p>
             </div>
@@ -816,6 +827,12 @@ const ChatRoom = () => {
                       otherActiveCount={stableOtherCount}
                       roomId={roomId}
                       roomName={room?.name}
+                      groupPosition={getGroupPosition(
+                        filteredMessages,
+                        index,
+                        (m) => m.user_id,
+                        (m) => m.created_at,
+                      )}
                     />
                   </div>
                 );
@@ -873,7 +890,7 @@ const ChatRoom = () => {
       )}
 
       {/* Input */}
-      <div className="border-t p-2 sm:p-4 bg-card relative">
+      <div className="relative border-t bg-card/80 p-2 backdrop-blur-xl sm:p-4 dark:border-white/10 dark:bg-[#0B0F17]/80">
         {currentUser?.is_deleted ? (
           <div className="max-w-4xl mx-auto rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-center">
             <p className="text-sm font-medium text-destructive">Access restricted</p>
@@ -888,7 +905,7 @@ const ChatRoom = () => {
               onSelect={handleMentionSelect}
               visible={mentionQuery !== null}
             />
-            <div data-tour="input" className="flex gap-2 max-w-4xl mx-auto">
+            <div data-tour="input" className="mx-auto flex max-w-4xl items-center gap-2">
               <Input
                 placeholder={
                   editingMessage
@@ -904,13 +921,13 @@ const ChatRoom = () => {
                 }}
                 maxLength={2000}
                 enterKeyHint="send"
-                className="flex-1 text-base sm:text-sm"
+                className="h-11 flex-1 rounded-full border-border/60 bg-background/60 text-base backdrop-blur sm:text-sm dark:border-white/10 dark:bg-white/[0.06]"
               />
               <Button
                 size="icon"
                 onClick={handleSendMessage}
                 disabled={isLoading || !messageText.trim()}
-                className="bg-primary hover:bg-primary/90 flex-shrink-0"
+                className="h-11 w-11 flex-shrink-0 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-[0_6px_18px_-6px_rgba(16,185,129,0.8)] transition-transform active:scale-95 disabled:opacity-40 disabled:shadow-none"
                 title={editingMessage ? "Save changes" : "Send message"}
               >
                 {editingMessage ? <Check className="h-4 w-4" /> : <Send className="h-4 w-4" />}
@@ -932,6 +949,8 @@ const ChatRoom = () => {
           messages={whisper.whisperMessages}
           onSend={whisper.sendWhisperMessage}
           onClose={whisper.closeChat}
+          keyReady={whisper.keyReady}
+          safetyNumber={whisper.safetyNumber}
         />
       )}
 

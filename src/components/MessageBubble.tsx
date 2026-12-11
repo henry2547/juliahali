@@ -32,6 +32,7 @@ import { toast } from "sonner";
 import { isBookmarked, toggleBookmark } from "@/utils/bookmarks";
 import { UserAvatar } from "@/components/UserAvatar";
 import { UserProfileDialog } from "@/components/UserProfileDialog";
+import type { GroupPosition } from "@/utils/messageGrouping";
 
 interface Message {
   id: string;
@@ -58,6 +59,7 @@ interface MessageBubbleProps {
   otherActiveCount?: number;
   roomId?: string;
   roomName?: string;
+  groupPosition?: GroupPosition;
 }
 
 const SEEN_COOLDOWN_MS = 4000;
@@ -135,30 +137,12 @@ const renderMessageText = (text: string) => {
   const parts = text.split(/(@\w+)/g);
   return parts.map((part, i) =>
     /^@\w+$/.test(part) ? (
-      <span key={i} className="text-blue-500 font-semibold">{part}</span>
+      <span key={i} className="font-semibold underline decoration-current/40 underline-offset-2">{part}</span>
     ) : (
       <span key={i}>{part}</span>
     )
   );
 };
-
-const BubbleTail = ({ isOwn }: { isOwn: boolean }) => (
-  <svg
-    width="8"
-    height="13"
-    viewBox="0 0 8 13"
-    className={cn(
-      "absolute bottom-0",
-      isOwn ? "-right-[7px]" : "-left-[7px]",
-      isOwn ? "scale-x-[-1]" : ""
-    )}
-  >
-    <path
-      d="M0 0 C0 0, 0 13, 8 13 L0 13 Z"
-      className={isOwn ? "fill-chat-bubble-sent" : "fill-chat-bubble-received"}
-    />
-  </svg>
-);
 
 const ActionRow = ({
   icon: Icon,
@@ -197,9 +181,11 @@ export const MessageBubble = ({
   otherActiveCount = 0,
   roomId,
   roomName,
+  groupPosition = "single",
 }: MessageBubbleProps) => {
-  const [touchStart, setTouchStart] = useState(0);
   const [swipeOffset, setSwipeOffset] = useState(0);
+  const [swipeArmed, setSwipeArmed] = useState(false);
+  const swipeStartRef = useRef<number | null>(null);
   const [showReactionPicker, setShowReactionPicker] = useState(false);
   const [reactionRefreshKey, setReactionRefreshKey] = useState(0);
   const [showReportDialog, setShowReportDialog] = useState(false);
@@ -255,35 +241,83 @@ export const MessageBubble = ({
     }
   };
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    setTouchStart(e.touches[0].clientX);
+  const SWIPE_THRESHOLD = 52;
+  const SWIPE_MAX = 84;
+  const swipeProgress = Math.min(1, swipeOffset / SWIPE_THRESHOLD);
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    swipeStartRef.current = e.clientX;
     handleLongPressStart();
   };
 
-  const handleTouchMove = (e: React.TouchEvent) => {
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (swipeStartRef.current === null) return;
+    const delta = e.clientX - swipeStartRef.current;
+    // Swipe towards the centre: left for own bubbles, right for incoming.
+    const directional = isOwn ? -delta : delta;
+    if (directional <= 0) {
+      setSwipeOffset(0);
+      setSwipeArmed(false);
+      return;
+    }
     handleLongPressEnd();
-    const currentTouch = e.touches[0].clientX;
-    const diff = touchStart - currentTouch;
-    // Only allow swipe in the reply direction (left for own, right for others),
-    // and clamp so the bubble never overflows the viewport.
-    if (isOwn) {
-      if (diff > 0 && diff < 80) setSwipeOffset(-diff);
-    } else {
-      if (diff < 0 && diff > -80) setSwipeOffset(-diff);
+    const next = Math.min(SWIPE_MAX, directional);
+    setSwipeOffset(next);
+    if (next >= SWIPE_THRESHOLD && !swipeArmed) {
+      setSwipeArmed(true);
+      navigator.vibrate?.(10);
+    } else if (next < SWIPE_THRESHOLD) {
+      setSwipeArmed(false);
     }
   };
 
-  const handleTouchEnd = () => {
+  const handlePointerUp = () => {
     handleLongPressEnd();
-    if (Math.abs(swipeOffset) > 50) {
+    if (swipeOffset >= SWIPE_THRESHOLD) {
+      navigator.vibrate?.(8);
       onReply();
     }
     setSwipeOffset(0);
-    setTouchStart(0);
+    setSwipeArmed(false);
+    swipeStartRef.current = null;
   };
 
+  // Contextual corners: consecutive messages from the same sender flatten the
+  // corners that face each other, WhatsApp/iOS style.
+  const groupedRadius = (() => {
+    if (isOwn) {
+      switch (groupPosition) {
+        case "first":
+          return "rounded-2xl rounded-br-md";
+        case "middle":
+          return "rounded-2xl rounded-tr-md rounded-br-md";
+        case "last":
+          return "rounded-2xl rounded-tr-md";
+        default:
+          return "rounded-2xl";
+      }
+    }
+    switch (groupPosition) {
+      case "first":
+        return "rounded-2xl rounded-bl-md";
+      case "middle":
+        return "rounded-2xl rounded-tl-md rounded-bl-md";
+      case "last":
+        return "rounded-2xl rounded-tl-md";
+      default:
+        return "rounded-2xl";
+    }
+  })();
+
   return (
-    <div className={cn("flex flex-col mb-1 relative overflow-x-hidden", isOwn ? "items-end" : "items-start")}>
+    <div
+      className={cn(
+        "relative flex flex-col overflow-x-hidden",
+        isOwn ? "items-end" : "items-start",
+        groupPosition === "first" || groupPosition === "single" ? "mt-3" : "mt-[2px]",
+      )}
+    >
       {/* Long-press / right-click menu: reactions + message actions */}
       {showReactionPicker && (
         <>
@@ -365,57 +399,83 @@ export const MessageBubble = ({
       )}
 
       <div className={cn("flex gap-2 items-end relative max-w-full", isOwn ? "flex-row-reverse" : "flex-row")}>
-        {swipeOffset !== 0 && (
-          <div className={cn("absolute flex items-center text-muted-foreground pointer-events-none", isOwn ? "left-full ml-2" : "right-full mr-2")}>
-            <Reply className="h-5 w-5" />
+        {swipeOffset > 0 && (
+          <div
+            className={cn(
+              "pointer-events-none absolute top-1/2 -translate-y-1/2",
+              isOwn ? "left-1" : "right-1",
+            )}
+            style={{ opacity: swipeProgress }}
+            aria-hidden
+          >
+            <span
+              className={cn(
+                "flex h-7 w-7 items-center justify-center rounded-full border transition-transform duration-200",
+                swipeArmed
+                  ? "scale-110 border-emerald-400/60 bg-emerald-400/20 text-emerald-500 dark:text-emerald-300"
+                  : "scale-90 border-border bg-muted text-muted-foreground",
+              )}
+            >
+              <Reply className="h-3.5 w-3.5" />
+            </span>
           </div>
         )}
-        <UserAvatar
-          nickname={isDeletedAuthor ? "Julia user" : message.nickname}
-          size="xs"
-          isDeleted={isDeletedAuthor}
-          onClick={(e) => {
-            e.stopPropagation();
-            setShowProfile(true);
-          }}
-          className="mb-1"
-        />
+        {groupPosition === "last" || groupPosition === "single" ? (
+          <UserAvatar
+            nickname={isDeletedAuthor ? "Julia user" : message.nickname}
+            size="xs"
+            isDeleted={isDeletedAuthor}
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowProfile(true);
+            }}
+            className="mb-0.5 flex-shrink-0"
+          />
+        ) : (
+          <span className="w-7 flex-shrink-0" aria-hidden />
+        )}
 
         <div
           ref={bubbleRef}
           className={cn(
-            "animate-bubble-pop max-w-[85%] rounded-lg shadow-sm transition-all relative cursor-pointer inline-block group sm:max-w-[75%]",
-            isOwn ? "rounded-br-none rounded-tr-lg" : "rounded-bl-none rounded-tl-lg"
+            "animate-bubble-pop group relative inline-block max-w-[85%] cursor-pointer transition-all sm:max-w-[75%]",
+            groupedRadius,
+            isOwn
+              ? "bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_6px_18px_-10px_rgba(16,185,129,0.7)]"
+              : "border border-border/60 bg-card shadow-sm dark:border-white/10 dark:bg-white/[0.06] dark:backdrop-blur-sm",
           )}
           style={{
             transform: `translateX(${swipeOffset}px)`,
-            transition: swipeOffset !== 0 ? "none" : "transform 0.2s",
+            transition:
+              swipeOffset !== 0
+                ? "none"
+                : "transform 340ms cubic-bezier(0.22, 1.35, 0.36, 1)",
+            touchAction: "pan-y",
           }}
-          onTouchStart={handleTouchStart}
-          onTouchMove={handleTouchMove}
-          onTouchEnd={handleTouchEnd}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          onPointerLeave={() => {
+            if (swipeStartRef.current !== null) handlePointerUp();
+          }}
           onDoubleClick={() => setShowReactionPicker(true)}
           onContextMenu={(e) => {
             e.preventDefault();
             setShowReactionPicker(true);
           }}
         >
-          {/* SVG Bubble Tail */}
-          <BubbleTail isOwn={isOwn} />
 
           <div
             className={cn(
-              "px-3 py-2 rounded-lg relative",
-              isOwn
-                ? "bg-chat-bubble-sent text-chat-bubble-sent-foreground rounded-br-none"
-                : "bg-chat-bubble-received text-chat-bubble-received-foreground rounded-bl-none",
+              "relative rounded-[inherit] px-3 py-2",
               isBlurred && "select-none"
             )}
           >
             {/* Blurred content overlay */}
             {isBlurred && (
               <div
-                className="absolute inset-0 rounded-lg flex items-center justify-center z-10 bg-muted/80 backdrop-blur-sm cursor-pointer"
+                className="absolute inset-0 z-10 flex cursor-pointer items-center justify-center rounded-[inherit] bg-muted/80 backdrop-blur-sm"
                 onClick={() => setRevealed(true)}
               >
                 <span className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
@@ -456,11 +516,28 @@ export const MessageBubble = ({
                 }}
                 disabled={!onJumpToReply}
                 title="Jump to the original message"
-                className="mb-2 flex w-full flex-col gap-0.5 rounded border-l-4 border-primary/50 bg-chat-bubble-reply/60 p-2 text-left text-xs transition-colors enabled:hover:bg-chat-bubble-reply"
+                className={cn(
+                  "mb-2 flex w-full items-center gap-2 rounded-lg border-l-2 px-2 py-1 text-left text-xs transition-colors",
+                  replyToMessage.user_id === currentUserId
+                    ? "border-emerald-400"
+                    : "border-violet-400",
+                  isOwn ? "bg-black/15 text-white/90" : "bg-black/5 dark:bg-black/20",
+                )}
               >
-                <span className="font-semibold text-primary">{replyToMessage.nickname}</span>
-                <span className="line-clamp-2 opacity-70">
-                  {replyToMessage.is_deleted ? "message removed" : replyToMessage.text}
+                <span className="min-w-0 flex-1">
+                  <span
+                    className={cn(
+                      "block text-[10px] font-semibold",
+                      replyToMessage.user_id === currentUserId
+                        ? "text-emerald-300"
+                        : "text-violet-400 dark:text-violet-300",
+                    )}
+                  >
+                    {replyToMessage.user_id === currentUserId ? "You" : replyToMessage.nickname}
+                  </span>
+                  <span className="block truncate text-[11px] opacity-80">
+                    {replyToMessage.is_deleted ? "message removed" : replyToMessage.text}
+                  </span>
                 </span>
               </button>
             )}
