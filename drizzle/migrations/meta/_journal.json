@@ -29,6 +29,20 @@
       "when": 1796938430787,
       "tag": "0003_restrict_reclaim_by_key_to_authenticated",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797011599787,
+      "tag": "0004_create_feedback_announcement_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797011606814,
+      "tag": "0005_apply_feedback_and_announcements_rules",
+      "breakpoints": true
     }
   ]
 }
