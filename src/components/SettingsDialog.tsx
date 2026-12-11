@@ -226,7 +226,7 @@ export const SettingsDialog = ({ open, onOpenChange, currentUser, onUserUpdate }
                     {isSupported
                       ? permission === "denied"
                         ? "Blocked in browser settings."
-                        : "Alert when someone @mentions you."
+                        : "Notify me of new messages when I'm not in the app."
                       : "Not supported in this browser."}
                   </p>
                 </div>

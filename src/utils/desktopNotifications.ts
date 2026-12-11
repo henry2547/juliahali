@@ -41,6 +41,8 @@ export interface DesktopNotificationInput {
   tag?: string;
   /** Keep the notification on screen until dismissed (mentions). */
   requireInteraction?: boolean;
+  /** When the message arrived, shown in the tray entry. */
+  timestamp?: number;
 }
 
 export const canShowDesktopNotifications = (): boolean =>
@@ -55,15 +57,22 @@ export const showDesktopNotification = async ({
   url,
   tag,
   requireInteraction,
+  timestamp,
 }: DesktopNotificationInput): Promise<boolean> => {
   if (!canShowDesktopNotifications()) return false;
 
-  const options: NotificationOptions = {
+  const options: NotificationOptions & { renotify?: boolean; timestamp?: number } = {
     body,
     icon: "/icons/icon-192.png",
     badge: "/icons/favicon-32.png",
     tag,
-    requireInteraction,
+    // Without this the banner shows for a few seconds and then only the tray
+    // entry is left — exactly what a chat notification should do.
+    requireInteraction: requireInteraction ?? false,
+    // Re-alert when a room's notification is replaced, otherwise Chrome swaps
+    // the tray entry silently and no banner is ever seen.
+    renotify: Boolean(tag),
+    timestamp: timestamp ?? Date.now(),
     data: { url: url ?? (roomId ? `/room/${roomId}` : "/rooms") },
   };
 

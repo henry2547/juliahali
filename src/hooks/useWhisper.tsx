@@ -102,12 +102,16 @@ export const useWhisper = (currentUserId: string | undefined, currentNickname: s
 
           if (readPrefs().sound) playChime();
 
-          void showDesktopNotification({
-            title: `Whisper from @${row.sender_nickname}`,
-            body: "Tap to open private conversation",
-            tag: `whisper-${row.id}`,
-            url: `/rooms?whisper=${row.id}`,
-          });
+          // Only reach for the OS banner when the user is not looking at the
+          // app; in the foreground the toast above is enough.
+          if (readPrefs().desktop && (document.hidden || !document.hasFocus())) {
+            void showDesktopNotification({
+              title: `Whisper from @${row.sender_nickname}`,
+              body: "Tap to open private conversation",
+              tag: `whisper-${row.id}`,
+              url: `/rooms?whisper=${row.id}`,
+            });
+          }
         }
 
         // Your request was accepted

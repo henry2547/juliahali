@@ -26,9 +26,16 @@ interface IncomingMessage {
 const AUTO_HIDE_MS = 3000;
 const MAX_REMEMBERED_IDS = 50;
 /** One OS notification per room per window, so bursts never flood Chrome. */
-const SYSTEM_BATCH_MS = 2500;
+const SYSTEM_BATCH_MS = 4000;
 /** Never raise system notifications faster than this, across all rooms. */
-const SYSTEM_MIN_GAP_MS = 4000;
+const SYSTEM_MIN_GAP_MS = 8000;
+
+/**
+ * True when the user is not looking at the app — the tab is hidden or another
+ * window has focus. That is when a message must reach the OS notification
+ * banner and stay in the tray.
+ */
+const isAppInBackground = () => document.hidden || !document.hasFocus();
 
 interface SystemBatch {
   roomId: string;
@@ -105,6 +112,13 @@ export const MessageNotifications = () => {
       const batch = batches.get(roomId);
       if (!batch) return;
 
+      // The user is back in the app — the in-app banner already covered this
+      // batch, so don't pop a system notification on top of it.
+      if (!isAppInBackground()) {
+        batches.delete(roomId);
+        return;
+      }
+
       // Chrome starts muting sites that fire notifications in bursts, so keep a
       // minimum gap between system notifications and fold the rest into the batch.
       const wait = SYSTEM_MIN_GAP_MS - (Date.now() - lastSystemSentRef.current);
@@ -121,6 +135,7 @@ export const MessageNotifications = () => {
         body: `${batch.nickname}: ${batch.text.slice(0, 120)}`,
         roomId,
         tag: `room-${roomId}`,
+        timestamp: Date.now(),
       });
     };
 
@@ -206,7 +221,7 @@ export const MessageNotifications = () => {
             // System notification, so it still reaches the user while they are
             // in another app. Messages arriving in a burst are folded into one
             // notification per room instead of one per message.
-            if (readPrefs().desktop && document.hidden) {
+            if (readPrefs().desktop && isAppInBackground()) {
               queueSystemNotification(message, room);
             }
           })();

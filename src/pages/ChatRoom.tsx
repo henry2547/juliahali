@@ -205,14 +205,15 @@ const ChatRoom = () => {
   const { permission, requestPermission } = useNotifications();
   const { prefs: notifPrefs } = useNotificationPrefs();
 
-  // Ask for notification permission once after the user accepts guidelines
-  useEffect(() => {
-    if (!guidelinesAccepted || !notifPrefs.desktop) return;
-    if (permission === "default" && localStorage.getItem("julia-hali-notif-asked") !== "true") {
-      localStorage.setItem("julia-hali-notif-asked", "true");
-      requestPermission();
-    }
-  }, [guidelinesAccepted, permission, requestPermission, notifPrefs.desktop]);
+  // Ask for notification permission only from a real tap. Chrome treats a
+  // prompt raised without a user gesture as abusive and silences the site's
+  // notifications behind a "possible spam" warning.
+  const askForNotifications = () => {
+    if (!notifPrefs.desktop || permission !== "default") return;
+    if (localStorage.getItem("julia-hali-notif-asked") === "true") return;
+    localStorage.setItem("julia-hali-notif-asked", "true");
+    void requestPermission();
+  };
 
   // Restore saved scroll position once messages load. We persist a *message index*
   // (not raw pixels) so layout shifts (image loads, font swaps, height changes)
@@ -670,6 +671,7 @@ const ChatRoom = () => {
   const handleAcceptGuidelines = () => {
     localStorage.setItem("julia-hali-guidelines-accepted", "true");
     setGuidelinesAccepted(true);
+    askForNotifications();
   };
 
   const isInitialLoading = !room || !messagesLoaded;
