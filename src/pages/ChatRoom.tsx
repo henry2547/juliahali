@@ -811,7 +811,7 @@ const ChatRoom = () => {
 
       {/* Messages */}
       <div className="chat-wallpaper flex-1 relative overflow-hidden">
-        <ScrollArea className="h-full px-2 sm:px-4" ref={scrollAreaRef}>
+        <ScrollArea className="h-full px-2 sm:px-4" ref={scrollAreaRef} hideScrollbar>
           {!messagesLoaded ? (
             <ChatSkeleton />
           ) : (
