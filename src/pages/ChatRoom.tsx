@@ -32,6 +32,7 @@ import { useNotificationPrefs } from "@/hooks/useNotificationPrefs";
 import BannedScreen from "@/components/BannedScreen";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { mergeIncomingMessage, replaceOptimisticMessage } from "@/utils/messageMerge";
+import { markRoomSeenAt } from "@/utils/roomSeen";
 import { getGroupPosition } from "@/utils/messageGrouping";
 import { RoomHeatBadge } from "@/components/RoomHeatBadge";
 import { getHeatLevel } from "@/utils/roomThemes";
@@ -193,9 +194,14 @@ const ChatRoom = () => {
 
     if (roomId) {
       localStorage.setItem("julia-hali-last-room", roomId);
+      // Opening the room clears its unread badge in the room list…
+      markRoomSeenAt(roomId);
     }
 
     return () => {
+      // …and leaving stamps the read time again so messages read while the
+      // room was open never come back as unread.
+      if (roomId) markRoomSeenAt(roomId);
       if (channelRef.current) {
         supabase.removeChannel(channelRef.current);
       }

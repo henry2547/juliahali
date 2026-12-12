@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { format, isToday } from "date-fns";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { MessageCircle } from "lucide-react";
 import { HelpDialog } from "@/components/HelpDialog";
@@ -10,6 +11,7 @@ import { SlideMenu } from "@/components/SlideMenu";
 import { useActiveUsers } from "@/hooks/useActiveUsers";
 import { getRoomTheme, getHeatLevel, heatConfig, HeatLevel } from "@/utils/roomThemes";
 import { useMentionBadges } from "@/hooks/useMentionBadges";
+import { roomActivityFor, useRoomActivity } from "@/hooks/useRoomActivity";
 import { cn } from "@/lib/utils";
 import { DailyAffirmation } from "@/components/DailyAffirmation";
 import { SavedAffirmationsDialog } from "@/components/SavedAffirmationsDialog";
@@ -30,6 +32,7 @@ interface Room {
   emoji: string;
   theme: string | null;
   pinned_message: string | null;
+  created_at: string;
 }
 
 interface RoomWithStats extends Room {
@@ -37,6 +40,13 @@ interface RoomWithStats extends Room {
   recentCount: number;
   heat: HeatLevel;
 }
+
+/** WhatsApp-style stamp: the time for today, otherwise the day. */
+const formatPreviewTime = (iso: string) => {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return isToday(date) ? format(date, "HH:mm") : format(date, "d MMM");
+};
 
 const Rooms = () => {
   const [rooms, setRooms] = useState<RoomWithStats[]>([]);
@@ -50,7 +60,23 @@ const Rooms = () => {
   const [showFeedback, setShowFeedback] = useState(false);
   const navigate = useNavigate();
   const { activeUsers } = useActiveUsers();
-  const { mentionRooms, markRoomSeen } = useMentionBadges(currentUser?.nickname);
+  const { mentionRooms, markRoomSeen: markMentionSeen } = useMentionBadges(currentUser?.nickname);
+  // Latest message + unread count per room, kept live so a room jumps to the
+  // top the moment a new message arrives.
+  const { activity, markRoomSeen } = useRoomActivity(
+    rooms.map((room) => room.id),
+    currentUser?.id,
+  );
+
+  // Most recently active rooms first, so new messages are never buried.
+  const sortedRooms = useMemo(() => {
+    const lastActivity = (room: RoomWithStats) => {
+      const latest = activity[room.id]?.latest;
+      const stamp = latest ? new Date(latest.created_at).getTime() : new Date(room.created_at).getTime();
+      return Number.isNaN(stamp) ? 0 : stamp;
+    };
+    return [...rooms].sort((a, b) => lastActivity(b) - lastActivity(a));
+  }, [rooms, activity]);
   // All-rooms moderator broadcasts — same notice members see inside a room.
   const { announcements } = useAnnouncements();
 
@@ -164,17 +190,24 @@ const Rooms = () => {
         )}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-          {rooms.map((room) => {
+          {sortedRooms.map((room) => {
             const theme = getRoomTheme(room.theme);
             const heat = heatConfig[room.heat];
+            const { latest, unread } = roomActivityFor(activity, room.id);
+            const hasUnread = unread > 0;
             return (
               <Card
                 key={room.id}
                 className={cn(
                   "group relative cursor-pointer overflow-hidden rounded-2xl border-border/60 bg-card/70 backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_18px_40px_-24px_rgba(16,185,129,0.55)]",
                   theme.accentMuted,
+                  hasUnread && "border-primary/40 ring-1 ring-primary/25",
                 )}
-                onClick={() => { markRoomSeen(room.id); navigate(`/room/${room.id}`); }}
+                onClick={() => {
+                  markMentionSeen(room.id);
+                  markRoomSeen(room.id);
+                  navigate(`/room/${room.id}`);
+                }}
               >
                 {room.heat === "busy" && (
                   <span
@@ -194,18 +227,28 @@ const Rooms = () => {
                   )}
 
                   <div className="absolute right-3 top-3 flex items-center gap-1.5">
-                    {room.messageCount > 0 && (
+                    {hasUnread ? (
                       <span
-                        className={cn(
-                          "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold",
-                          theme.badge,
-                          theme.badgeText,
-                        )}
-                        title={`${room.messageCount} messages`}
+                        className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-primary-foreground shadow-sm"
+                        title={`${unread} unread message${unread === 1 ? "" : "s"}`}
+                        aria-label={`${unread} unread message${unread === 1 ? "" : "s"}`}
                       >
-                        <MessageCircle className="h-3 w-3" />
-                        {room.messageCount}
+                        {unread > 99 ? "99+" : unread}
                       </span>
+                    ) : (
+                      room.messageCount > 0 && (
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                            theme.badge,
+                            theme.badgeText,
+                          )}
+                          title={`${room.messageCount} messages`}
+                        >
+                          <MessageCircle className="h-3 w-3" />
+                          {room.messageCount}
+                        </span>
+                      )
                     )}
                   </div>
 
@@ -236,6 +279,31 @@ const Rooms = () => {
                       </span>
                       {activeUsers.length} online
                     </span>
+                  </div>
+
+                  {/* Latest message preview — WhatsApp-style, so the room tells you what's new before you open it. */}
+                  <div className="mt-3 border-t border-border/50 pt-2.5 dark:border-white/10">
+                    {latest ? (
+                      <div className="flex items-center gap-2">
+                        <p
+                          className={cn(
+                            "min-w-0 flex-1 truncate text-xs sm:text-[13px]",
+                            hasUnread ? "font-medium text-foreground" : "text-muted-foreground",
+                          )}
+                        >
+                          <span className="font-semibold text-foreground/90">{latest.nickname}</span>
+                          <span className="text-muted-foreground">: </span>
+                          {latest.text}
+                        </p>
+                        <span className="shrink-0 text-[10px] font-medium text-muted-foreground">
+                          {formatPreviewTime(latest.created_at)}
+                        </span>
+                      </div>
+                    ) : (
+                      <p className="truncate text-xs italic text-muted-foreground">
+                        No messages yet — start the conversation
+                      </p>
+                    )}
                   </div>
                 </CardHeader>
               </Card>
