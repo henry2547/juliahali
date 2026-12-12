@@ -459,6 +459,11 @@ export const WhisperChat = ({
               }}
               maxLength={2000}
               enterKeyHint="send"
+              type="text"
+              name="whisper"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
               disabled={!keyReady}
               autoFocus
               className="h-11 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed sm:text-sm"
