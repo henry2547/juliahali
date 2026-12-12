@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { MessageSquareDashed, Check, X, MessageCircle } from "lucide-react";
@@ -35,9 +36,10 @@ export const WhisperInbox = ({
   onOpenChat,
 }: WhisperInboxProps) => {
   const totalBadge = pendingRequests.length;
+  const [open, setOpen] = useState(false);
 
   return (
-    <Sheet>
+    <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button variant="ghost" size="icon" className="relative" title="Whisper DMs">
           <MessageSquareDashed className="h-5 w-5" />
@@ -71,7 +73,15 @@ export const WhisperInbox = ({
                       <p className="text-[10px] text-muted-foreground">wants to whisper</p>
                     </div>
                     <div className="flex gap-1">
-                      <Button size="icon" variant="ghost" className="h-7 w-7 text-green-500 hover:bg-green-500/10" onClick={() => onAccept(req.id)}>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-7 w-7 text-green-500 hover:bg-green-500/10"
+                        onClick={() => {
+                          onAccept(req.id);
+                          setOpen(false);
+                        }}
+                      >
                         <Check className="h-4 w-4" />
                       </Button>
                       <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:bg-destructive/10" onClick={() => onReject(req.id)}>
@@ -124,7 +134,10 @@ export const WhisperInbox = ({
                     <button
                       key={req.id}
                       className="flex items-center gap-3 w-full bg-muted/50 rounded-lg p-3 border hover:bg-muted transition-colors text-left"
-                      onClick={() => onOpenChat(req)}
+                      onClick={() => {
+                        onOpenChat(req);
+                        setOpen(false);
+                      }}
                     >
                       <MessageCircle className="h-4 w-4 text-primary flex-shrink-0" />
                       <div>

@@ -80,10 +80,10 @@ export const MessageReactions = ({ messageId, isOwn, refreshKey }: MessageReacti
       {Object.entries(groupedReactions).map(([emoji, count]) => (
         <div
           key={emoji}
-          className="flex items-center gap-1 px-2 py-1 bg-accent/50 backdrop-blur-sm rounded-full text-xs border border-border/50"
+          className="flex items-center gap-1 rounded-full border border-border/50 bg-muted/60 px-2 py-0.5 text-xs backdrop-blur-sm dark:border-white/10 dark:bg-white/[0.06]"
         >
-          <span className="text-sm">{emoji}</span>
-          <span className="text-muted-foreground font-medium">{count}</span>
+          <span className="text-sm leading-5">{emoji}</span>
+          <span className="font-medium text-muted-foreground">{count}</span>
         </div>
       ))}
     </div>

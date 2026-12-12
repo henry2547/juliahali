@@ -215,9 +215,9 @@ export const WhisperDirectDialog = ({
                   className="h-7 w-7 text-emerald-500"
                   title="Accept"
                   onClick={() => {
-                    void whisper.acceptRequest(request.id).then(() =>
-                      whisper.openChat({ ...request, status: "accepted" })
-                    );
+                    // Close the hub first so the encrypted chat is the only thing on screen.
+                    onOpenChange(false);
+                    void whisper.acceptRequest(request.id);
                   }}
                 >
                   <Check className="h-4 w-4" />

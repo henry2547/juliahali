@@ -205,14 +205,15 @@ const ChatRoom = () => {
   const { permission, requestPermission } = useNotifications();
   const { prefs: notifPrefs } = useNotificationPrefs();
 
-  // Ask for notification permission once after the user accepts guidelines
-  useEffect(() => {
-    if (!guidelinesAccepted || !notifPrefs.desktop) return;
-    if (permission === "default" && localStorage.getItem("julia-hali-notif-asked") !== "true") {
-      localStorage.setItem("julia-hali-notif-asked", "true");
-      requestPermission();
-    }
-  }, [guidelinesAccepted, permission, requestPermission, notifPrefs.desktop]);
+  // Ask for notification permission only from a real tap. Chrome treats a
+  // prompt raised without a user gesture as abusive and silences the site's
+  // notifications behind a "possible spam" warning.
+  const askForNotifications = () => {
+    if (!notifPrefs.desktop || permission !== "default") return;
+    if (localStorage.getItem("julia-hali-notif-asked") === "true") return;
+    localStorage.setItem("julia-hali-notif-asked", "true");
+    void requestPermission();
+  };
 
   // Restore saved scroll position once messages load. We persist a *message index*
   // (not raw pixels) so layout shifts (image loads, font swaps, height changes)
@@ -670,6 +671,7 @@ const ChatRoom = () => {
   const handleAcceptGuidelines = () => {
     localStorage.setItem("julia-hali-guidelines-accepted", "true");
     setGuidelinesAccepted(true);
+    askForNotifications();
   };
 
   const isInitialLoading = !room || !messagesLoaded;
@@ -766,6 +768,16 @@ const ChatRoom = () => {
         <PinnedAnnouncement message={room.pinned_message} className={roomTheme.accentMuted} />
       )}
 
+      {/* Moderator broadcasts (this room + all rooms) — pinned above the messages */}
+      {announcements.map((announcement) => (
+        <PinnedAnnouncement
+          key={announcement.id}
+          message={announcement.body}
+          title={announcement.title}
+          announcementId={announcement.id}
+        />
+      ))}
+
       {/* Search Bar */}
       {showSearch && (
         <div className="border-b bg-card px-3 sm:px-4 py-2 flex items-center gap-2">
@@ -809,20 +821,11 @@ const ChatRoom = () => {
 
       {/* Messages */}
       <div className="chat-wallpaper flex-1 relative overflow-hidden">
-        <ScrollArea className="h-full px-2 sm:px-4" ref={scrollAreaRef}>
+        <ScrollArea className="h-full px-2 sm:px-4" ref={scrollAreaRef} hideScrollbar>
           {!messagesLoaded ? (
             <ChatSkeleton />
           ) : (
             <div className="py-4 max-w-4xl mx-auto space-y-1">
-              {announcements.map((announcement) => (
-                <PinnedAnnouncement
-                  key={announcement.id}
-                  message={announcement.body}
-                  title={announcement.title}
-                  announcementId={announcement.id}
-                  className="mb-2 rounded-2xl border shadow-sm"
-                />
-              ))}
               {filteredMessages.map((message, index) => {
                 const prevMessage = index > 0 ? filteredMessages[index - 1] : null;
                 const showDateSeparator = shouldShowDateSeparator(

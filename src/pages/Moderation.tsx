@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useCallback, useState, useEffect, useMemo } from "react";
 import { UserAvatar } from "@/components/UserAvatar";
 import { UserProfileDialog } from "@/components/UserProfileDialog";
 import { useNavigate } from "react-router-dom";
@@ -113,6 +113,8 @@ const Moderation = () => {
   const navigate = useNavigate();
   const [authChecked, setAuthChecked] = useState(false);
   const [isMod, setIsMod] = useState(false);
+  const [hasSession, setHasSession] = useState(false);
+  const [accessError, setAccessError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [signingIn, setSigningIn] = useState(false);
@@ -143,26 +145,42 @@ const Moderation = () => {
     "Private moderation dashboard for Julia community staff."
   );
 
-  const checkRole = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
+  const checkRole = useCallback(async (): Promise<boolean> => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      setHasSession(!!user);
+      if (!user) {
+        setIsMod(false);
+        setAccessError(null);
+        return false;
+      }
+      const { data, error } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id)
+        .in("role", ["moderator", "admin"])
+        .maybeSingle();
+      if (error) {
+        setIsMod(false);
+        setAccessError(`Couldn't verify moderator access: ${error.message}`);
+        return false;
+      }
+      setIsMod(!!data);
+      setAccessError(null);
+      return !!data;
+    } catch {
       setIsMod(false);
+      setAccessError("Couldn't verify moderator access. Check your connection and try again.");
+      return false;
+    } finally {
+      // Never leave the screen stuck on "Loading…" when the check fails.
       setAuthChecked(true);
-      return;
     }
-    const { data } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", user.id)
-      .in("role", ["moderator", "admin"])
-      .maybeSingle();
-    setIsMod(!!data);
-    setAuthChecked(true);
-  };
+  }, []);
 
   useEffect(() => {
     void checkRole();
-  }, []);
+  }, [checkRole]);
 
   const loadFlagged = async () => {
     const { data, error } = await supabase
@@ -365,8 +383,11 @@ const Moderation = () => {
       setSigningIn(false);
       return;
     }
-    await checkRole();
+    const granted = await checkRole();
     setSigningIn(false);
+    if (!granted) {
+      setAccessError("This account signed in but has no moderator role.");
+    }
   };
 
   const handleSignOut = async () => {
@@ -447,7 +468,12 @@ const Moderation = () => {
               <ShieldCheck className="h-7 w-7 text-primary" />
             </div>
             <CardTitle>Admin · Moderator</CardTitle>
-            <CardDescription>Restricted area for trusted staff only.</CardDescription>
+            <CardDescription>
+              {hasSession
+                ? "You're signed in as a chat guest. Sign in with your moderator email to continue."
+                : "Restricted area for trusted staff only."}
+            </CardDescription>
+            {accessError && <p className="mt-2 text-xs text-destructive">{accessError}</p>}
           </CardHeader>
           <CardContent>
             <form className="space-y-3" onSubmit={handleSignIn}>

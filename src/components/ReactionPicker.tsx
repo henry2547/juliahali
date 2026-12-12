@@ -1,4 +1,3 @@
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 interface ReactionPickerProps {
@@ -6,26 +5,26 @@ interface ReactionPickerProps {
   className?: string;
 }
 
-const REACTIONS = ["❤️", "😂", "😮", "😢", "🙏", "👍"];
+const REACTIONS = ["❤️", "😂", "🔥", "👀", "🙏"];
 
 export const ReactionPicker = ({ onReactionSelect, className }: ReactionPickerProps) => {
   return (
     <div
       className={cn(
-        "flex gap-0.5 p-1.5 bg-card rounded-full shadow-xl border animate-scale-in whitespace-nowrap max-w-[92vw]",
+        "flex items-center gap-0.5 rounded-full border border-border/60 bg-popover p-1.5 shadow-xl animate-scale-in dark:border-white/10 dark:bg-[#181c22]",
         className
       )}
     >
       {REACTIONS.map((emoji) => (
-        <Button
+        <button
           key={emoji}
-          variant="ghost"
-          size="sm"
-          className="h-9 w-9 min-w-[2.25rem] p-0 hover:scale-110 transition-transform text-lg flex-shrink-0"
+          type="button"
+          aria-label={`React with ${emoji}`}
           onClick={() => onReactionSelect(emoji)}
+          className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-lg transition-transform hover:scale-110 active:scale-95"
         >
           {emoji}
-        </Button>
+        </button>
       ))}
     </div>
   );

@@ -38,7 +38,12 @@ export const BottomNav = () => {
   }, []);
 
   if (!visible) return null;
-  if (inRoom && keyboardOpen) return null;
+
+  // Hide only the dock bar while the keyboard is open. Unmounting the whole
+  // component would also unmount the dialogs below, which closes them, which
+  // closes the keyboard, which remounts them — an endless open/close loop that
+  // looks like the page flickering.
+  const dockHidden = inRoom && keyboardOpen;
 
   const itemClass =
     "relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1.5 text-[10px] font-medium transition-colors";
@@ -47,7 +52,10 @@ export const BottomNav = () => {
     <>
       <nav
         aria-label="Primary"
-        className="fixed bottom-0 left-0 right-0 z-40 border-t border-border/50 bg-background/85 shadow-[0_-8px_30px_-12px_rgba(0,0,0,0.45)] backdrop-blur-md pb-[max(env(safe-area-inset-bottom),0.375rem)] pt-1.5"
+        className={cn(
+          "fixed bottom-0 left-0 right-0 z-40 border-t border-border/50 bg-background/85 shadow-[0_-8px_30px_-12px_rgba(0,0,0,0.45)] backdrop-blur-md pb-[max(env(safe-area-inset-bottom),0.375rem)] pt-1.5",
+          dockHidden && "hidden"
+        )}
       >
         <div className="mx-auto flex max-w-md items-stretch gap-1 px-2">
           <button

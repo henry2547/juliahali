@@ -221,10 +221,7 @@ All colors MUST be HSL.
 
 .dark .chat-wallpaper {
   background-color: hsl(var(--chat-background));
-  background-image: radial-gradient(
-    hsl(160 84% 45% / 0.06) 1px,
-    transparent 1px
-  );
+  background-image: none;
 }
 
 /* Highlight flash when jumping to a quoted message */

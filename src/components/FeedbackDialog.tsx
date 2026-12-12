@@ -91,7 +91,16 @@ export const FeedbackDialog = ({ open, onOpenChange, roomId }: FeedbackDialogPro
         message: text.slice(0, MAX_LENGTH),
         room_id: roomId ?? null,
       });
-      if (error) throw error;
+      if (error) {
+        // PGRST205 / 42P01: the feedback inbox table has not been created yet.
+        if (error.code === "PGRST205" || error.code === "42P01") {
+          toast.error(
+            "Feedback isn't set up yet — the feedback inbox migration hasn't been applied"
+          );
+          return;
+        }
+        throw error;
+      }
 
       toast.success("Thanks — your feedback reached the moderators");
       close();
