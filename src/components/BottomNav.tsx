@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useVisualViewport } from "@/hooks/useVisualViewport";
 import { MessageSquare, MessageSquarePlus, Radio } from "lucide-react";
 import { useWhisperContext } from "@/contexts/WhisperProvider";
 import { useActiveUsers } from "@/hooks/useActiveUsers";
@@ -19,7 +20,7 @@ export const BottomNav = () => {
   const navigate = useNavigate();
   const whisper = useWhisperContext();
   const { activeUsers } = useActiveUsers();
-  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const { keyboardOpen } = useVisualViewport();
   const [showWhispers, setShowWhispers] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
@@ -28,14 +29,6 @@ export const BottomNav = () => {
   const visible = pathname === "/rooms" || inRoom;
   const roomId = inRoom ? pathname.split("/")[2] ?? null : null;
   const pendingWhispers = whisper.pendingRequests.length;
-
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    if (!viewport) return;
-    const sync = () => setKeyboardOpen(window.innerHeight - viewport.height > 140);
-    viewport.addEventListener("resize", sync);
-    return () => viewport.removeEventListener("resize", sync);
-  }, []);
 
   if (!visible) return null;
 

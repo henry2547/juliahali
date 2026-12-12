@@ -21,6 +21,7 @@ import {
   UserRound,
   MessagesSquare,
   MessageSquarePlus,
+  ShieldCheck,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useNavigate } from "react-router-dom";
@@ -217,6 +218,14 @@ export const SlideMenu = ({
             />
           )}
           {onShowAbout && <MenuItem icon={Info} label="About us" onClick={onShowAbout} />}
+
+          <SectionLabel>Staff</SectionLabel>
+          <MenuItem
+            icon={ShieldCheck}
+            label="Moderator"
+            hint="Sign in to the admin dashboard"
+            onClick={() => navigate("/moderation")}
+          />
 
           <SectionLabel>Session</SectionLabel>
           <MenuItem

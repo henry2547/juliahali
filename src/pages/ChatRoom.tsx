@@ -32,10 +32,12 @@ import { useNotificationPrefs } from "@/hooks/useNotificationPrefs";
 import BannedScreen from "@/components/BannedScreen";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { mergeIncomingMessage, replaceOptimisticMessage } from "@/utils/messageMerge";
+import { markRoomSeenAt } from "@/utils/roomSeen";
 import { getGroupPosition } from "@/utils/messageGrouping";
 import { RoomHeatBadge } from "@/components/RoomHeatBadge";
 import { getHeatLevel } from "@/utils/roomThemes";
 import { useAnnouncements } from "@/hooks/useAnnouncements";
+import { useVisualViewport } from "@/hooks/useVisualViewport";
 import { AnnouncementComposer } from "@/components/moderation/AnnouncementComposer";
 import {
   Dialog,
@@ -103,6 +105,7 @@ const ChatRoom = () => {
   const [showAnnouncer, setShowAnnouncer] = useState(false);
   const whisper = useWhisperContext();
   const { announcements } = useAnnouncements(roomId);
+  const { height: viewportHeight, keyboardOpen } = useVisualViewport();
   const [guidelinesAccepted, setGuidelinesAccepted] = useState(() => {
     return localStorage.getItem("julia-hali-guidelines-accepted") === "true";
   });
@@ -193,9 +196,14 @@ const ChatRoom = () => {
 
     if (roomId) {
       localStorage.setItem("julia-hali-last-room", roomId);
+      // Opening the room clears its unread badge in the room list…
+      markRoomSeenAt(roomId);
     }
 
     return () => {
+      // …and leaving stamps the read time again so messages read while the
+      // room was open never come back as unread.
+      if (roomId) markRoomSeenAt(roomId);
       if (channelRef.current) {
         supabase.removeChannel(channelRef.current);
       }
@@ -681,7 +689,12 @@ const ChatRoom = () => {
   }
 
   return (
-    <div className="flex flex-col h-screen bg-chat-background">
+    <div
+      className="flex flex-col h-screen bg-chat-background"
+      // Follow the visual viewport so the keyboard never hides the messages
+      // or the composer behind it.
+      style={viewportHeight ? { height: `${viewportHeight}px` } : undefined}
+    >
       {isInitialLoading && (
         <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-background/95 backdrop-blur-sm">
           <div className="relative">
@@ -923,7 +936,13 @@ const ChatRoom = () => {
       )}
 
       {/* Input */}
-      <div className="relative border-t bg-card/80 p-2 pb-[4.5rem] backdrop-blur-xl sm:p-4 sm:pb-[4.5rem] dark:border-white/10 dark:bg-[#0B0F17]/80">
+      <div
+        className={cn(
+          "relative border-t bg-card/80 p-2 backdrop-blur-xl sm:p-4 sm:pb-[4.5rem] dark:border-white/10 dark:bg-[#0B0F17]/80",
+          // Reserve room for the floating dock only while it is visible.
+          keyboardOpen ? "pb-2" : "pb-[4.5rem]",
+        )}
+      >
         {currentUser?.is_deleted ? (
           <div className="max-w-4xl mx-auto rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-center">
             <p className="text-sm font-medium text-destructive">Access restricted</p>
@@ -954,6 +973,13 @@ const ChatRoom = () => {
                 }}
                 maxLength={2000}
                 enterKeyHint="send"
+                // A chat composer holds free text: keep the browser's
+                // password / card / address autofill strip out of the way.
+                type="text"
+                name="message"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
                 className="h-11 flex-1 rounded-full border-border/60 bg-background/60 text-base backdrop-blur sm:text-sm dark:border-white/10 dark:bg-white/[0.06]"
               />
               <Button
